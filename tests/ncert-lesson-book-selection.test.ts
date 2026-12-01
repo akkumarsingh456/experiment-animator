@@ -29,6 +29,12 @@ describe("selectNcertChapterBook", () => {
     ).toBeUndefined();
   });
 
+  it("honors a teacher's explicit book choice even when automatic chapter evidence is missing", () => {
+    const partOne = candidate("part-one", "NCERT_CLASS_12_PHYSICS_1.pdf", 0);
+    const partTwo = candidate("part-two", "NCERT_CLASS_12_PHYSICS_2.pdf", 0);
+    expect(selectNcertChapterBook([partOne, partTwo], "Physics", "part-two")?.id).toBe("part-two");
+  });
+
   it("prefers Physics Part I only when chapter evidence is tied", () => {
     const partTwo = candidate("part-two", "NCERT_CLASS_12_PHYSICS_2.pdf", 6000);
     const partOne = candidate("part-one", "NCERT_CLASS_12_PHYSICS_1.pdf", 6000);

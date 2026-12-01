@@ -31,6 +31,7 @@ type Props = {
   renderTopicRecovery?: (topicTitle: string) => ReactNode;
   renderSlideNotesIcon?: (topicTitle:string,sourceIndex?:number,noteHeadings?:string[],notePageId?:string)=>ReactNode;
   renderBookmarkControls?: (pages: BookmarkPage[], index: number, goTo: (index: number) => void) => ReactNode;
+  onUseBook?: (bookId: string) => void;
 };
 
 export function GuidedNotesPresentation({
@@ -51,6 +52,7 @@ export function GuidedNotesPresentation({
   renderTopicRecovery,
   renderSlideNotesIcon,
   renderBookmarkControls,
+  onUseBook,
 }: Props) {
   const source = useRef<HTMLDivElement>(null),
     display = useRef<HTMLDivElement>(null),
@@ -347,7 +349,7 @@ export function GuidedNotesPresentation({
             )}
           </div>
         </div>
-        {showTextbook && <aside className="min-h-0 w-[42%] min-w-[300px] max-w-[760px] overflow-hidden border-l border-slate-300 bg-white max-md:absolute max-md:inset-0 max-md:z-20 max-md:w-full max-md:max-w-none"><NcertSideBySideReader klass={klass} subject={subject || ""} chapter={chapter || title} onBack={closeTextbook} className="h-full rounded-none border-0 shadow-none"/></aside>}
+        {showTextbook && <aside className="min-h-0 w-[42%] min-w-[300px] max-w-[760px] overflow-hidden border-l border-slate-300 bg-white max-md:absolute max-md:inset-0 max-md:z-20 max-md:w-full max-md:max-w-none"><NcertSideBySideReader klass={klass} subject={subject || ""} chapter={chapter || title} onBack={closeTextbook} onUseBook={onUseBook} className="h-full rounded-none border-0 shadow-none"/></aside>}
       </div>
       {renderTopicRecovery?.(pageTitle(index))}
       {renderBookmarkControls?.(Array.from({length:pageCount},(_,at)=>({title:pageTitle(at),section:pageSection(at)||''})),index,goTo)}

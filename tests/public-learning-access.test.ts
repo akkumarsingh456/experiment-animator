@@ -60,7 +60,7 @@ describe("public learning with restricted source uploads", () => {
     expect(generation).toContain("return baseOutput;");
     expect(generation).not.toMatch(/result:\s*out,\s*\}\);[\s\S]{0,180}return out;/);
     expect(generation).not.toContain("appendUploadedReferenceNotes({");
-    expect(generation).toContain("lesson-v69-strict-ncert-only-sources");
+    expect(generation).toContain("lesson-v70-selected-ncert-book");
     expect(generation).toContain("scopeTextbookPages(pages || [], data.chapter || data.topic, titles)");
     expect(generation).not.toContain("if(pages?.length)return pages.map(page=>splitReferenceContent(page.text).text)");
     const history=readFileSync("src/routes/history.tsx","utf8");

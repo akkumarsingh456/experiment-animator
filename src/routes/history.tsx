@@ -1,5 +1,5 @@
 import { listLibraryBooks } from "@/lib/library-books.functions";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +26,7 @@ import {
 import { signDownload } from "@/lib/ingest.functions";
 import { medEasyLibraryMetadata, combinedReferenceMatches } from "@/lib/reference-books";
 import { UploadedBookPdfViewer } from "@/components/UploadedBookPdfViewer";
+import { isEnglishNcertBookCandidate } from "@/lib/ncert-book-language";
 
 export const Route = createFileRoute("/history")({
   head: () => ({
@@ -62,6 +63,7 @@ type Row = {
 };
 
 function HistoryPage() {
+  const navigate=useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -126,6 +128,14 @@ function HistoryPage() {
     },
     [],
   );
+
+  const useForLesson = (row:Row) => {
+    const klass=String(row.class).match(/(?:class\s*)?(9|10|11|12)\b/i)?.[1];
+    if(!klass||row.status!=="ready"||!isEnglishNcertBookCandidate(row))return;
+    const chapter=row.chapter.trim()||row.file_name.replace(/\.pdf$/i,"");
+    try{localStorage.setItem(`edp-ncert-book:${klass}:${row.subject}:${chapter}`,row.id);}catch{}
+    navigate({to:"/generate",search:{topic:chapter,subtopics:"",klass,subject:row.subject,chapter,mode:"chapter",go:"1",workspaceId:"",workspaceAction:"open",bookId:row.id}});
+  };
 
   return (
     <div className="min-h-screen">
@@ -220,7 +230,7 @@ function HistoryPage() {
                       <th className="px-3 py-2">Pages / Chunks</th>
                       <th className="px-3 py-2">Storage path</th>
                       <th className="px-3 py-2">Uploaded</th>
-                      <th className="px-3 py-2 text-right">File</th>
+                      <th className="px-3 py-2 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -265,6 +275,8 @@ function HistoryPage() {
                             {new Date(r.created_at).toLocaleString()}
                           </td>
                           <td className="px-3 py-2 text-right whitespace-nowrap">
+
+                            {r.status==="ready"&&isEnglishNcertBookCandidate(r)&&/(?:class\s*)?(9|10|11|12)\b/i.test(r.class)&&<Button size="sm" variant="outline" onClick={()=>useForLesson(r)} title="Generate this chapter using the selected English NCERT PDF">Use for lesson</Button>}
 
                             <Button
                               size="sm"

@@ -7,6 +7,7 @@ export type LessonGenerationScope = {
   subtopics?: string;
   mode?: "topic" | "chapter";
   go?: string;
+  bookId?: string;
 };
 
 /** Stable identity for one public generation or private lesson-open request. */
@@ -23,6 +24,7 @@ export function lessonGenerationRequestKey(
     scope.subtopics || "",
     scope.mode || "topic",
     scope.go || "",
+    scope.bookId || "",
     retryAttempt,
   ]);
 }

@@ -28,7 +28,6 @@ import { chaptersFor, subtopicsFor } from "@/lib/ncert-syllabus";
 import { REF_BOOK_PATTERN, combinedReferenceMatches } from "@/lib/reference-books";
 import { sourceDiscussion, reviewNotes, learningScaffold } from "@/lib/learning-design";
 import { verifyNoteSections, normalizeForGrounding, autoFixAndVerifyNotes, type NotesCheck } from "@/lib/notes-verification";
-import { withOptionalLessonSupport } from "@/lib/optional-lesson-support";
 
 
 function hashKey(parts: Array<string | undefined | null>) {
@@ -594,6 +593,7 @@ const Input = z.object({
   chapter: z.coerce.string().optional().default(""),
   mode: z.enum(["topic", "chapter"]).optional().default("topic"),
   nocache: z.coerce.boolean().optional().default(false),
+  bookId: z.string().uuid().optional(),
 });
 
 // Language subjects: no 3D, no subtopics, generate the FULL chapter verbatim in
@@ -1578,19 +1578,20 @@ export const generateLesson = createServerFn({ method: "POST" })
     // Lesson cache — same (class, subject, chapter, topic, subtopics, mode) returns instantly.
     // Quiz items are rebuilt from source statements after cache lookup.
     const lessonKey = hashKey([
-      "lesson-v69-strict-ncert-only-sources",
+      "lesson-v70-selected-ncert-book",
       data.klass,
       data.subject,
       data.chapter,
       data.topic,
       data.subtopics,
       data.mode,
+      data.bookId,
     ]);
     // Every successful return (including cache hits and official recovery) passes
     // through the additive support layer below. Core generation stays unchanged.
     const run = async (): Promise<GenerationResult> => {
     let attentionTried=false;
-    const attentionFallback=async()=>{if(attentionTried)return null;attentionTried=true;return completeAttentionFallback(data,lessonKey);};
+    const attentionFallback=async()=>{if(data.bookId||attentionTried)return null;attentionTried=true;return completeAttentionFallback(data,lessonKey);};
     try{
     const cdb = await cacheSupa();
     if (!data.nocache) {
@@ -1634,7 +1635,7 @@ export const generateLesson = createServerFn({ method: "POST" })
 
     const s = await supa();
     const uploadedSocialFallback=async()=>{
-      if(data.subject!=="Social Science")return null;
+      if(data.bookId||data.subject!=="Social Science")return null;
       const attention=await attentionFallback();if(attention)return attention;
       const supplied=await appendSocialRevisionNotes({source_basis:"uploaded-teacher-pdfs",source_books:[],context_chars:0,slides:[],activities:[],activity_matches:[],video:{title:data.chapter||data.topic,scenes:[]}},s,data.klass,data.subject,data.chapter||data.topic);
       return supplied.slides.some(slide=>slide.teacher_pdf)?supplied:null;
@@ -1645,7 +1646,10 @@ export const generateLesson = createServerFn({ method: "POST" })
     // Retain strict class/subject matching and exclude reference-only note sources.
     const inventory = await readLessonTextbooks(s);
     const lessonSubject = data.subject === "Social Science" ? socialChapterPart(data.chapter||"") || data.subject : data.subject;
-    let candidates = inventory.filter(book => bookMatchesLesson(book, data.klass, lessonSubject) && (!/^(Hindi|Sanskrit)$/.test(data.subject) || languageVolumeMatches(book,data.chapter||data.topic)));
+    let candidates = data.bookId
+      ? inventory.filter(book => book.id === data.bookId && bookMatchesLesson(book, data.klass, lessonSubject) && (!/^(Hindi|Sanskrit)$/.test(data.subject) || languageVolumeMatches(book,data.chapter||data.topic)))
+      : inventory.filter(book => bookMatchesLesson(book, data.klass, lessonSubject) && (!/^(Hindi|Sanskrit)$/.test(data.subject) || languageVolumeMatches(book,data.chapter||data.topic)));
+    if(data.bookId && candidates.length===0) throw new Error("The selected PDF is not an eligible NCERT book for this class and subject. Choose another English NCERT book from the textbook reader.");
     if (candidates.length === 0) {
       const supplied=await uploadedSocialFallback();if(supplied)return supplied;
       throw new Error(`No matching Class ${data.klass} ${data.subject} NCERT textbook is available in the uploaded library. You can browse existing books without signing in. An administrator can add the missing textbook; material from another class or subject will not be substituted.`);
@@ -1731,7 +1735,7 @@ export const generateLesson = createServerFn({ method: "POST" })
 
     // Broader inventory search, still restricted to the selected class/subject.
     const hasTopicalHit = (chunks ?? []).some((c) => score(c.content, terms) > 8);
-    if (!hasTopicalHit) {
+    if (!hasTopicalHit && !data.bookId) {
       const allBooks2 = inventory;
       const ranked2 = (allBooks2 ?? [])
         .filter((b) => bookMatchesLesson(b, data.klass, lessonSubject))
@@ -2032,10 +2036,8 @@ export const generateLesson = createServerFn({ method: "POST" })
     }
     };
     const original = await run();
-    const enhanced = await withOptionalLessonSupport(original, async () => {
-      const { addLessonTeachingSupport } = await import('./lesson-teaching-support.server');
-      return addLessonTeachingSupport(original, { klass: String(data.klass), subject: data.subject, chapter: data.chapter || data.topic });
-    });
+    const { addLessonTeachingSupport } = await import('./lesson-teaching-support.server');
+    const enhanced = await addLessonTeachingSupport(original, { klass: String(data.klass), subject: data.subject, chapter: data.chapter || data.topic });
     const { crossCheckGeneratedSlides } = await import('./generated-content-cross-check');
     const checked = crossCheckGeneratedSlides(enhanced.slides || []);
     const finalResult: GenerationResult = {

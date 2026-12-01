@@ -12,3 +12,12 @@ export function isEnglishNcertBookCandidate(book: { file_name?: string | null; c
   const identity = fileName + " " + String(book.chapter || "");
   return !NON_ENGLISH_BOOK_MARKERS.test(identity.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim());
 }
+
+/** Catch a Hindi edition when its filename or catalogue metadata is wrong. */
+export function isEnglishNcertExtractedText(text: string) {
+  const devanagari = (text.match(/[\u0900-\u097f]/gu) || []).length;
+  const latin = (text.match(/[A-Za-z]/gu) || []).length;
+  const letters = devanagari + latin;
+  // Ignore short cover text or occasional Hindi examples in an English book.
+  return letters < 100 || devanagari < 80 || devanagari / letters <= 0.18;
+}

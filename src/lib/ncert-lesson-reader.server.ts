@@ -1,5 +1,5 @@
 import { bookMatchesLesson } from "@/lib/generate.functions";
-import { isEnglishNcertBookCandidate } from "@/lib/ncert-book-language";
+import { isEnglishNcertBookCandidate, isEnglishNcertExtractedText } from "@/lib/ncert-book-language";
 import { selectNcertChapterBook } from "@/lib/ncert-lesson-book-selection";
 
 const clean = (value: string) => value.toLowerCase().replace(/\.pdf$/i, "").replace(/^chapter\s*\d+\s*[:.\-]?\s*/i, "").replace(/\([^)]*\)/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -35,7 +35,7 @@ async function readBookPages(db: any, bookId: string): Promise<PageRow[]> {
   return rows;
 }
 
-export async function resolveNcertLessonBook(data: { klass: string; subject: string; chapter: string }) {
+export async function resolveNcertLessonBook(data: { klass: string; subject: string; chapter: string; bookId?: string }) {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const rows: BookRow[] = [];
   for (let from = 0; ; from += 500) {
@@ -58,12 +58,15 @@ export async function resolveNcertLessonBook(data: { klass: string; subject: str
     if (requestedSubject === "political science" && /\bscience\b/i.test(String(book.file_name || "").replace(/political[_\s-]*science/ig, ""))) return false;
     return true;
   });
-  if (!candidates.length) return null;
+  // A teacher may pick a different uploaded NCERT edition. Keep all normal
+  // class, subject and English-language checks; never trust a browser path.
+  const scopedCandidates = data.bookId ? candidates.filter(book => book.id === data.bookId) : candidates;
+  if (!scopedCandidates.length) return null;
 
   const wanted = clean(data.chapter);
   // Check the extracted contents/index of every eligible volume before selecting.
   // This prevents a valid Part II PDF from winning merely because it was uploaded first.
-  const inspected = await Promise.all(candidates.map(async book => {
+  const inspected = (await Promise.all(scopedCandidates.map(async book => {
     const pageRows = await readBookPages(db, book.id);
     const contents = findContentsEntry(pageRows, wanted);
     const chapterRow = pageRows.find(row => {
@@ -73,19 +76,21 @@ export async function resolveNcertLessonBook(data: { klass: string; subject: str
     const chapterPage = chapterRow && Number.isInteger(chapterRow.page_number) && chapterRow.page_number > 0 ? chapterRow.page_number : null;
     const metadataExact = clean(String(book.chapter || "")) === wanted || clean(String(book.file_name || "")) === wanted;
     const evidenceScore = contents.printedPage ? 10000 : chapterPage ? 6000 : metadataExact ? 3000 : 0;
-    return { book, contents, chapterPage, evidenceScore };
-  }));
+    const englishEdition = isEnglishNcertExtractedText(pageRows.slice(0, 12).map(row => row.text || "").join(" "));
+    return { book, contents, chapterPage, evidenceScore, englishEdition };
+  }))).filter(item => item.englishEdition);
   const selected = selectNcertChapterBook(inspected.map(item => ({
     ...item.book,
     contentsPage: item.contents.contentsPage,
     printedPage: item.contents.printedPage,
     chapterPage: item.chapterPage,
     evidenceScore: item.evidenceScore,
-  })), data.subject);
+  })), data.subject, data.bookId);
   if (!selected) return null;
+  const chosen = selected;
   const { data: stored, error: storedError } = await db.from("ncert_books")
     .select("id,class,subject,chapter,file_name,storage_path")
-    .eq("id", selected.id).maybeSingle();
+    .eq("id", chosen.id).maybeSingle();
   if (storedError || !stored?.storage_path) return null;
 
   const signed = await db.storage.from("ncert-pdfs").createSignedUrl(stored.storage_path, 300);
@@ -94,8 +99,8 @@ export async function resolveNcertLessonBook(data: { klass: string; subject: str
     id: stored.id as string,
     name: stored.file_name as string,
     signedUrl: signed.data.signedUrl,
-    chapterPage: selected.chapterPage,
-    contentsPage: selected.contentsPage,
-    printedPage: selected.printedPage,
+    chapterPage: chosen.chapterPage,
+    contentsPage: chosen.contentsPage,
+    printedPage: chosen.printedPage,
   };
 }

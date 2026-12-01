@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEnglishNcertBookCandidate } from "@/lib/ncert-book-language";
+import { isEnglishNcertBookCandidate, isEnglishNcertExtractedText } from "@/lib/ncert-book-language";
 
 describe("NCERT book language detection", () => {
   it.each([
@@ -38,5 +38,10 @@ describe("NCERT book language detection", () => {
 
   it("rejects Hindi edition metadata even when the filename is generic", () => {
     expect(isEnglishNcertBookCandidate({ file_name: "NCERT Physics Part I.pdf", chapter: "भौतिकी भाग 1" })).toBe(false);
+  });
+
+  it("rejects Hindi-dominant extracted text while allowing occasional Hindi in English books", () => {
+    expect(isEnglishNcertExtractedText("यह हिंदी पाठ ".repeat(30))).toBe(false);
+    expect(isEnglishNcertExtractedText(("English textbook text ".repeat(30)) + "यह")).toBe(true);
   });
 });

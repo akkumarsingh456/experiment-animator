@@ -173,6 +173,7 @@ const SearchSchema = z.object({
   go: z.coerce.string().default(""),
   workspaceId: z.union([z.string().uuid(),z.literal('')]).default(''),
   workspaceAction: workspaceActionSchema.default('open'),
+  bookId: z.string().uuid().optional(),
 });
 
 const LANGUAGE_SUBJECTS = ["english", "hindi", "sanskrit"];
@@ -256,6 +257,7 @@ function GeneratePage() {
   }, [
     search.go, search.workspaceId, search.topic, search.klass, search.subject,
     search.chapter, search.subtopics, search.mode, retryAttempt,
+    search.bookId,
   ]);
 
   return (
@@ -298,13 +300,13 @@ function GeneratePage() {
         )}
 
         {workspaceNotice&&<p role="status" className="my-3 text-sm">{workspaceNotice}</p>}
-        {result && <ResultView key={JSON.stringify(search)} result={result} title={search.topic} preparedOwnerEmail={preparedOwnerEmail} />}
+        {result && <ResultView key={JSON.stringify(search)} result={result} title={search.topic} preparedOwnerEmail={preparedOwnerEmail} onUseBook={bookId=>{try{localStorage.setItem(`edp-ncert-book:${search.klass}:${search.subject}:${search.chapter||search.topic}`,bookId);}catch{}nav({to:"/generate",search:{...search,bookId,workspaceId:"",go:"1"}});}} />}
       </div>
     </div>
   );
 }
 
-function ResultView({ result, title, preparedOwnerEmail }: { result: GenerationResult; title: string; preparedOwnerEmail:string }) {
+function ResultView({ result, title, preparedOwnerEmail, onUseBook }: { result: GenerationResult; title: string; preparedOwnerEmail:string; onUseBook:(bookId:string)=>void }) {
   const search = Route.useSearch();
   const genImage = useServerFn(generateSlideImage);
   const makeCoverSlide = (): Slide => {
@@ -862,7 +864,7 @@ function ResultView({ result, title, preparedOwnerEmail }: { result: GenerationR
                 <Button size="sm" variant="outline" disabled={!!exportMode} onClick={() => downloadPPTX("guided-slides")}>Guided presentation PPTX</Button>
               </div>
               {guidedDisplay === "page" ? <><GuidedLessonNotes teacherGuide sourceBooks={result.source_books} slides={slides} title={title} klass={String(search.klass || "")} subject={search.subject} /></> :
-                <GuidedNotesPresentation renderSlideNotesIcon={renderSlideNotesIcon} renderBookmarkControls={renderTeachingBookmark} renderTopicRecovery={renderTopicRecovery} inline mode="notes" slides={slides} title={title} klass={String(search.klass || "")} subject={search.subject} chapter={search.chapter || title} pageIndex={presentationPage} onPageChange={setPresentationPage} onPresent={presentSelectedView} onClose={closePresentation} downloading={exportMode !== null} onPdf={() => downloadPDF("guided-slides")} />}
+                <GuidedNotesPresentation renderSlideNotesIcon={renderSlideNotesIcon} renderBookmarkControls={renderTeachingBookmark} renderTopicRecovery={renderTopicRecovery} onUseBook={onUseBook} inline mode="notes" slides={slides} title={title} klass={String(search.klass || "")} subject={search.subject} chapter={search.chapter || title} pageIndex={presentationPage} onPageChange={setPresentationPage} onPresent={presentSelectedView} onClose={closePresentation} downloading={exportMode !== null} onPdf={() => downloadPDF("guided-slides")} />}
             </>}
             <div id="chapter-pyqs" className={`scroll-mt-24 ${lessonView==="notes"&&guidedDisplay==="page"?'':'hidden'}`}>
               <TeacherPyqPanel key={JSON.stringify([search.klass,search.subject,search.chapter,search.topic])} guided autoStart={!search.workspaceId} klass={String(search.klass)} subject={search.subject} chapter={search.chapter||title} topics={[...new Set(slides.filter(slide=>(!slide.kind||slide.kind==='content')&&!slide.teacher_pdf&&!slide.teacher_blank).map(slide=>slide.title).filter(Boolean))]}/>
@@ -884,7 +886,7 @@ function ResultView({ result, title, preparedOwnerEmail }: { result: GenerationR
                 imageLoading={!!imgLoading[activeIdx]}
                 onRegenImage={() => { setImages((m) => { const n = { ...m }; delete n[activeIdx]; return n; }); ensureImage(activeIdx, { force: true }); }}
                 klass={search.klass} subject={search.subject} chapter={search.chapter || title}
-              /> : <GuidedNotesPresentation renderSlideNotesIcon={renderSlideNotesIcon} renderBookmarkControls={renderTeachingBookmark} renderTopicRecovery={renderTopicRecovery} inline mode="slides" presentationSlides={originalPresentationSlides} slides={slides} title={title} klass={String(search.klass || "")} subject={search.subject} chapter={search.chapter || title} pageIndex={visibleOriginalPage} onPageChange={setOriginalPage} onPresent={presentSelectedView} onClose={closePresentation} downloading={exportMode !== null} onPdf={() => downloadPDF("slides")} />}
+              /> : <GuidedNotesPresentation renderSlideNotesIcon={renderSlideNotesIcon} renderBookmarkControls={renderTeachingBookmark} renderTopicRecovery={renderTopicRecovery} onUseBook={onUseBook} inline mode="slides" presentationSlides={originalPresentationSlides} slides={slides} title={title} klass={String(search.klass || "")} subject={search.subject} chapter={search.chapter || title} pageIndex={visibleOriginalPage} onPageChange={setOriginalPage} onPresent={presentSelectedView} onClose={closePresentation} downloading={exportMode !== null} onPdf={() => downloadPDF("slides")} />}
             </div>
 
             {((lessonView==="notes"&&guidedDisplay==="page")||editing)&&slides.filter(slide=>slide.topic_recovery).map(slide=><MissingTopicNotes onExtracted={()=>setNotesSaveRevision(value=>value+1)} onAddBlankSlide={()=>addRecoverySlide(slide.title)} key={slide.title} slide={slide} klass={String(search.klass)} subject={search.subject} chapter={search.chapter||title} onSaved={updated=>setSlides(current=>current.map(item=>item.title===slide.title&&item.topic_recovery?{...item,sections:updated.sections,topic_recovery:updated.topic_recovery,notes_quality:updated.notes_quality,teacher_supplement:updated.teacher_supplement,caption:updated.caption}:item))}/>)}
@@ -1092,7 +1094,7 @@ function ResultView({ result, title, preparedOwnerEmail }: { result: GenerationR
         {exportMode === "slides" ? originalPages.filter(slide=>exportPurpose!=='pdf'||!slide.teacher_next_class||slide.teacher_next_class.includeInPdf).map((slide, index,items) => <div className="lesson-export-slide original-slide-display" key={index}><SlideCanvas slide={slide} index={index} total={items.length} editing={false} onChange={() => {}} klass={search.klass} subject={search.subject} chapter={search.chapter || title} onNotesOverflow={continueOverflowingNotes} staticView /></div>) :
           <GuidedLessonNotes textOnly={exportPurpose === "pdf" || exportMode === "notes"} teacherGuide={exportMode === "notes"} sourceBooks={result.source_books} slides={exportPurpose==='pdf'?nextClassPdfSlides(slides):slides} title={title} klass={String(search.klass || "")} subject={search.subject} includeCover={exportMode === "guided-slides"} />}
       </div>}
-      {presenting && <GuidedNotesPresentation renderSlideNotesIcon={renderSlideNotesIcon} renderBookmarkControls={renderTeachingBookmark} renderTopicRecovery={renderTopicRecovery} slides={slides} title={title} klass={String(search.klass || "")} subject={search.subject} chapter={search.chapter || title} mode={lessonView} presentationSlides={lessonView === "slides" ? originalPresentationSlides : undefined} pageIndex={lessonView === "slides" ? visibleOriginalPage : presentationPage} onPageChange={lessonView === "slides" ? setOriginalPage : setPresentationPage} onClose={closePresentation} downloading={exportMode !== null} onPdf={() => downloadPDF(lessonView === "notes" ? "guided-slides" : "slides")} />}
+      {presenting && <GuidedNotesPresentation renderSlideNotesIcon={renderSlideNotesIcon} renderBookmarkControls={renderTeachingBookmark} renderTopicRecovery={renderTopicRecovery} onUseBook={onUseBook} slides={slides} title={title} klass={String(search.klass || "")} subject={search.subject} chapter={search.chapter || title} mode={lessonView} presentationSlides={lessonView === "slides" ? originalPresentationSlides : undefined} pageIndex={lessonView === "slides" ? visibleOriginalPage : presentationPage} onPageChange={lessonView === "slides" ? setOriginalPage : setPresentationPage} onClose={closePresentation} downloading={exportMode !== null} onPdf={() => downloadPDF(lessonView === "notes" ? "guided-slides" : "slides")} />}
 
     </>
   );

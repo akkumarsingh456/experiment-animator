@@ -41,7 +41,7 @@ export async function addLessonTeachingSupport(lesson: GenerationResult, scope: 
           ...notesQualityPolicy(scope.subject, scope.chapter),
           'Return JSON {"slides":[{"index":0,"teaching_support":[]}]} only. Generate support only; never rewrite existing notes. Return [] for unsupported categories.', JSON.stringify(batch)].join('\n');
         let result = await gatewayJSON<{ slides?: Array<{ index: number; teaching_support: unknown }> }>({
-          prompt, schemaName: 'additive_topic_teaching_support', reasoningEffort: 'high', schema: {
+          prompt, schemaName: 'additive_topic_teaching_support', reasoningEffort: 'medium', schema: {
             type: 'object', additionalProperties: false, required: ['slides'], properties: { slides: { type: 'array', items: {
               type: 'object', additionalProperties: false, required: ['index', 'teaching_support'], properties: { index: { type: 'integer' }, teaching_support: teachingSupportSchema },
             } } },
@@ -49,7 +49,7 @@ export async function addLessonTeachingSupport(lesson: GenerationResult, scope: 
         });
         if (!result && process.env.GROQ_API_KEY) {
           const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST', signal: AbortSignal.timeout(90000), headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
             body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: [{ role: 'user', content: prompt }], response_format: { type: 'json_object' } }),
           });
           if (response.ok) { const body = await response.json(); result = JSON.parse(body?.choices?.[0]?.message?.content || 'null'); }
