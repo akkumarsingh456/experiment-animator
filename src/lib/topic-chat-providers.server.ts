@@ -4,7 +4,7 @@ import {hasGeminiCloudBridge,cloudGeminiDraft} from './gemini-cloud-bridge.serve
 /** Keys stay server-side. Only the missing-topic chat uses these providers. */
 export type TopicChatProvider='auto'|'gemini'|'groq';
 export function hasTopicChatProvider(provider:TopicChatProvider='auto'){
- if(provider==='gemini')return Boolean(process.env.GEMINI_API_KEY||process.env.GOOGLE_API_KEY||hasGeminiCloudBridge());
+ if(provider==='gemini')return Boolean(process.env.GEMINI_API_KEY||process.env.GOOGLE_API_KEY||hasGeminiCloudBridge()||hasGatewayKey());
  if(provider==='groq')return Boolean(process.env.GROQ_API_KEY);
  return Boolean(process.env.GEMINI_API_KEY||process.env.GOOGLE_API_KEY||hasGeminiCloudBridge()||process.env.GROQ_API_KEY||hasGatewayKey());
 }
@@ -39,7 +39,7 @@ export async function* topicChatDrafts(options:{prompt:string;schema:Record<stri
   try{
    const draft=await cloudGeminiDraft(options);
    if(draft)yield {draft,provider:'Gemini'};
-  }catch(error){if(options.provider==='gemini')throw error;}
+  }catch{/* Continue to the site's configured AI gateway if the Gemini bridge is unavailable. */}
  }
  if(geminiKey&&options.provider!=='groq'){
   try{
@@ -74,7 +74,9 @@ export async function* topicChatDrafts(options:{prompt:string;schema:Record<stri
    }
   }catch{/* Source extraction and teacher drafts remain available. */}
  }
- if(hasGatewayKey()&&(!options.provider||options.provider==='auto')){
+ // Gemini is preferred for the topic chat, but the site's managed AI gateway
+ // is a valid server-side fallback when Gemini is not configured or is down.
+ if(hasGatewayKey()&&options.provider!=='groq'){
   try{
    const draft=await gatewayJSON<unknown>({prompt:options.prompt,schema:options.schema,schemaName:'missing_topic_important_points'});
    if(draft)yield {draft,provider:'Website AI'};

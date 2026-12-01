@@ -16,8 +16,9 @@ export function canonicalTeacherChatScope(input:AttentionScope):AttentionScope|u
   const next=title.replace(/\s+[—–-]\s+(?:Formula reference|Page \d+|Teacher slide \d+)$/i,'').trim();
   if(next===title)break;title=next;
  }
- const topicKey=(value:string)=>value.normalize('NFKC').toLowerCase().replace(/[‐‑‒–—−]/g,'-').replace(/[^\p{L}\p{M}\p{N}=+*/^<>-]/gu,'');
- const topic=subtopicsFor(klass,subject,row.chapter).find(value=>topicKey(value)===topicKey(title));
+ // Match the catalogue's displayed term even when slide titles omit or vary
+ // punctuation (for example, "Biot Savart" vs "Biot–Savart").
+ const topic=subtopicsFor(klass,subject,row.chapter).find(value=>identity(value)===identity(title));
  if(topic)return {klass,subject,chapter:row.chapter,topic};
  const chapterTitle=row.chapter.replace(/^(?:chapter|unit)\s*\d+\s*[:.\-]?\s*/i,'').trim();
  if(title==='Physical Chemistry — final revision'&&isPhysicalChemistryChapter(klass,subject,row.chapter))return {klass,subject,chapter:row.chapter,topic:chapterTitle};

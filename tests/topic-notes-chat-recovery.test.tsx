@@ -17,7 +17,7 @@ async function render(current=scope){await act(async()=>root.render(<TopicNotesC
 beforeEach(()=>{vi.resetAllMocks();localStorage.clear();host=document.createElement('div');document.body.append(host);root=createRoot(host);mocks.ai.mockResolvedValue({...result,provider:'AI'});mocks.read.mockResolvedValue(result);});
 afterEach(async()=>{await act(async()=>root.unmount());host.remove();});
 it('shows returned points and extracts only after the teacher clicks Extract notes',async()=>{await render();expect(button('Insert notes').disabled).toBe(true);await act(async()=>button('Send').click());expect(preview().value).toBe(points.join('\n'));expect(button('Insert notes').disabled).toBe(false);expect(extract).not.toHaveBeenCalled();await act(async()=>button('Insert notes').click());expect(extract).toHaveBeenCalledWith(points,[]);});
-it('falls back to source points when AI is not configured and explains their origin',async()=>{mocks.ai.mockRejectedValue(new Error('Connect Gemini by adding GEMINI_API_KEY'));await render();await act(async()=>button('Send').click());expect(preview().value).toBe(points.join('\n'));expect(host.textContent).toContain('Gemini connection needs setup');expect(host.textContent).toContain('not a new AI response');expect(button('Insert notes').disabled).toBe(false);});
+it('falls back to source points when AI is not configured and explains their origin',async()=>{mocks.ai.mockRejectedValue(new Error('The site AI assistant is not configured'));await render();await act(async()=>button('Send').click());expect(preview().value).toBe(points.join('\n'));expect(host.textContent).toContain('site AI assistant needs setup');expect(host.textContent).toContain('not a new AI response');expect(button('Insert notes').disabled).toBe(false);});
 it('retains preview when a retry fails',async()=>{await render();await act(async()=>button('Send').click());mocks.ai.mockRejectedValue(new Error('AI temporarily unavailable'));mocks.read.mockRejectedValue(new Error('Sources temporarily unavailable'));await act(async()=>button('Send').click());expect(preview().value).toBe(points.join('\n'));expect(host.textContent).toContain('Your previous preview is kept');expect(button('Insert notes').disabled).toBe(false);});
 it('restores a preview after reopening and keeps other topics separate',async()=>{await render();await act(async()=>button('Send').click());await act(async()=>root.unmount());root=createRoot(host);await render();expect(preview().value).toBe(points.join('\n'));await render({...scope,topic:'Proteins'});expect(preview().value).toBe('');expect(button('Insert notes').disabled).toBe(true);});
 it('does not pretend an unavailable response contains points',async()=>{mocks.ai.mockRejectedValue(new Error('AI service unavailable'));mocks.read.mockRejectedValue(new Error('Sources unavailable'));await render();await act(async()=>button('Send').click());expect(preview().value).toBe('');expect(button('Insert notes').disabled).toBe(true);expect(host.textContent).toContain('AI service unavailable');expect(host.textContent).toContain('No readable points are available yet');});
@@ -45,4 +45,11 @@ it('retries an interrupted review without displaying the draft or duplicating th
  expect(host.textContent).not.toContain('Unchecked content');expect(preview().value).toBe(points.join('\n'));
  expect(host.querySelectorAll('[role="log"] article')).toHaveLength(2);expect(mocks.read).not.toHaveBeenCalled();
  expect(extract).not.toHaveBeenCalled();
+});
+it('does not render duplicate user messages when Send is activated twice quickly',async()=>{
+ let finish!:(value:unknown)=>void;mocks.ai.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));await render();
+ await act(async()=>{button('Send').click();button('Send').click();});
+ expect(host.querySelectorAll('[role="log"] article')).toHaveLength(1);
+ await act(async()=>finish({...result,provider:'AI'}));
+ expect(host.querySelectorAll('[role="log"] article')).toHaveLength(2);
 });

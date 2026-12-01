@@ -85,7 +85,7 @@ it("rejects fabricated supporting quotes instead of accepting the draft", async 
 });
 it("keeps extraction available when the server has no AI configuration", async () => {
   mocks.key.mockReturnValue(false);
-  await expect(draftMissingTopicPoints({ data: scope })).rejects.toThrow("Connect Gemini");
+  await expect(draftMissingTopicPoints({ data: scope })).rejects.toThrow("AI assistant is not configured");
   expect(mocks.sources).not.toHaveBeenCalled();
   expect(mocks.gateway).not.toHaveBeenCalled();
 });

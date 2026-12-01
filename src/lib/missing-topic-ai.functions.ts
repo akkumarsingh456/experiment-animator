@@ -30,7 +30,7 @@ export const draftMissingTopicPoints = createServerFn({ method: "POST" })
     if (!scope) throw new Error("Choose an exact catalogue class, subject, chapter and topic.");
     if (!hasTopicChatProvider('gemini'))
       throw new Error(
-        "Connect Gemini by adding GEMINI_API_KEY to the website backend secrets and deploying gemini-topic-chat. Never paste API keys into this chat. Existing notes are unchanged.",
+        "The site's AI assistant is not configured. The site owner must configure Gemini or the Lovable AI Gateway in backend secrets. Never paste API keys into this chat. Existing notes are unchanged.",
       );
     if(data.teacherChat){
       const {teacherGeminiChat}=await import('./teacher-gemini-chat.server');
