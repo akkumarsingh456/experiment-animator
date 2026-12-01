@@ -28,6 +28,7 @@ import { chaptersFor, subtopicsFor } from "@/lib/ncert-syllabus";
 import { REF_BOOK_PATTERN, combinedReferenceMatches } from "@/lib/reference-books";
 import { sourceDiscussion, reviewNotes, learningScaffold } from "@/lib/learning-design";
 import { verifyNoteSections, normalizeForGrounding, autoFixAndVerifyNotes, type NotesCheck } from "@/lib/notes-verification";
+import { withOptionalLessonSupport } from "@/lib/optional-lesson-support";
 
 
 function hashKey(parts: Array<string | undefined | null>) {
@@ -2031,8 +2032,10 @@ export const generateLesson = createServerFn({ method: "POST" })
     }
     };
     const original = await run();
-    const { addLessonTeachingSupport } = await import('./lesson-teaching-support.server');
-    const enhanced = await addLessonTeachingSupport(original, { klass: String(data.klass), subject: data.subject, chapter: data.chapter || data.topic });
+    const enhanced = await withOptionalLessonSupport(original, async () => {
+      const { addLessonTeachingSupport } = await import('./lesson-teaching-support.server');
+      return addLessonTeachingSupport(original, { klass: String(data.klass), subject: data.subject, chapter: data.chapter || data.topic });
+    });
     const { crossCheckGeneratedSlides } = await import('./generated-content-cross-check');
     const checked = crossCheckGeneratedSlides(enhanced.slides || []);
     const finalResult: GenerationResult = {

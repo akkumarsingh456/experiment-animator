@@ -1,5 +1,6 @@
 import { bookMatchesLesson } from "@/lib/generate.functions";
 import { isEnglishNcertBookCandidate } from "@/lib/ncert-book-language";
+import { selectNcertChapterBook } from "@/lib/ncert-lesson-book-selection";
 
 const clean = (value: string) => value.toLowerCase().replace(/\.pdf$/i, "").replace(/^chapter\s*\d+\s*[:.\-]?\s*/i, "").replace(/\([^)]*\)/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
@@ -72,21 +73,19 @@ export async function resolveNcertLessonBook(data: { klass: string; subject: str
     const chapterPage = chapterRow && Number.isInteger(chapterRow.page_number) && chapterRow.page_number > 0 ? chapterRow.page_number : null;
     const metadataExact = clean(String(book.chapter || "")) === wanted || clean(String(book.file_name || "")) === wanted;
     const evidenceScore = contents.printedPage ? 10000 : chapterPage ? 6000 : metadataExact ? 3000 : 0;
-    return { book, pageRows, contents, chapterPage, evidenceScore };
+    return { book, contents, chapterPage, evidenceScore };
   }));
-
-  inspected.sort((a, b) => {
-    if (b.evidenceScore !== a.evidenceScore) return b.evidenceScore - a.evidenceScore;
-    const aPartOne = /(?:part|physics)[ _-]*1(?:\D|$)|(?:^|[_ -])1\.pdf$/i.test(a.book.file_name);
-    const bPartOne = /(?:part|physics)[ _-]*1(?:\D|$)|(?:^|[_ -])1\.pdf$/i.test(b.book.file_name);
-    if (aPartOne !== bPartOne && /\bphysics\b/i.test(data.subject)) return aPartOne ? -1 : 1;
-    return 0;
-  });
-
-  const selected = inspected[0];
+  const selected = selectNcertChapterBook(inspected.map(item => ({
+    ...item.book,
+    contentsPage: item.contents.contentsPage,
+    printedPage: item.contents.printedPage,
+    chapterPage: item.chapterPage,
+    evidenceScore: item.evidenceScore,
+  })), data.subject);
+  if (!selected) return null;
   const { data: stored, error: storedError } = await db.from("ncert_books")
     .select("id,class,subject,chapter,file_name,storage_path")
-    .eq("id", selected.book.id).maybeSingle();
+    .eq("id", selected.id).maybeSingle();
   if (storedError || !stored?.storage_path) return null;
 
   const signed = await db.storage.from("ncert-pdfs").createSignedUrl(stored.storage_path, 300);
@@ -96,7 +95,7 @@ export async function resolveNcertLessonBook(data: { klass: string; subject: str
     name: stored.file_name as string,
     signedUrl: signed.data.signedUrl,
     chapterPage: selected.chapterPage,
-    contentsPage: selected.contents.contentsPage,
-    printedPage: selected.contents.printedPage,
+    contentsPage: selected.contentsPage,
+    printedPage: selected.printedPage,
   };
 }

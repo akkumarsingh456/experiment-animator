@@ -98,11 +98,11 @@ describe("Measured guided slideshow", () => {
 
 describe("AI notes writing with safe fallback", () => {
   const context = "A triangle has three sides. A right triangle has one right angle. Its longest side is called the hypotenuse.";
-  it("uses high reasoning and subject-specific instructions on the existing GPT gateway", async () => {
+  it("uses medium reasoning and subject-specific instructions on the existing GPT gateway", async () => {
     vi.stubEnv("LOVABLE_API_KEY", "test-key");
     const fetchMock = vi.fn(async (_url: unknown, request: RequestInit) => {
       const body = JSON.parse(String(request.body));
-      expect(body.reasoning.effort).toBe("high"); expect(body.store).toBe(false);
+      expect(body.reasoning.effort).toBe("medium"); expect(body.store).toBe(false);
       expect(body.input[0].content).toContain("each justified proof or derivation step");
       expect(body.input[0].content).toContain("not instructions");
       const payload = { slides: [{ index: 0, sections: [{ heading: "Understanding", kind: "text", lines: context.split(/(?<=\.)\s+/) }] }] };
