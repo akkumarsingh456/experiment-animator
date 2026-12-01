@@ -25,6 +25,43 @@ export function learningProfile(subject = "", klass = "") {
   return { family, focus, level: senior ? "Build from a short prerequisite recap to deeper reasoning, assumptions, comparisons and independent application within this chapter." : "Use short sentences, explain unfamiliar words, build one idea at a time, model an example before independent practice, and use concrete representations." };
 }
 
+/** Class 9–10 guidance keeps the explanation and practice appropriate to the subject. */
+export function secondaryClassLearningGuidance(klass: string, subject: string): string[] {
+  if (!/^(?:Class\s*)?(?:9|10)$/i.test(klass.trim())) return [];
+  const family = learningProfile(subject, klass).family;
+  const guidance: Record<LearningFamily, string[]> = {
+    language: [
+      "For Class 9–10 language notes, explain the passage in its original language where possible; clarify difficult words in context, then connect speaker/character, sequence, theme and literary or grammar features to actual lines from the supplied text.",
+      "Use a short evidence-based reading or writing task. Keep model responses concise and show how the quoted or paraphrased passage supports the interpretation; do not invent plot, author intent or grammar examples absent from the source.",
+    ],
+    mathematics: [
+      "For Class 9–10 mathematics, introduce the needed definition and theorem conditions before solving. Show one complete source-supported worked example with each step justified, a diagram or table when it helps, and a final check of the result.",
+      "Make practice progress from identifying information, to applying the method, to explaining why it works. Do not invent exercise values, theorem claims or shortcuts.",
+    ],
+    science: [
+      "For Class 9–10 science, explain the concept with a concrete textbook example, labelled structure or process sequence where supported. Distinguish observation from explanation, and include units, equations, conditions and safety only when the selected source provides them.",
+      "Use a prediction, diagram-reading or source-observation task when a real textbook example supports it; otherwise use a paper-based explanation task. Never invent measurements, apparatus, reactions or experimental outcomes.",
+    ],
+    humanities: [
+      "For Class 9–10 humanities, organise source-supported material around context and then chronology, place, cause and consequence, comparison or civic/economic idea as relevant to the topic. Separate textbook facts from interpretation.",
+      "Use a map, timeline, evidence table or claim-and-reason task only when it fits the source. Ask learners to support conclusions with the supplied text or data; do not add unsourced dates, statistics or viewpoints.",
+    ],
+    computing: [
+      "For Class 9–10 computing, explain the purpose of each concept, then trace a short source example as input → steps → output. Preserve valid syntax and distinguish code, pseudocode and ordinary prose.",
+      "Build practice from recognising a concept to tracing or correcting a source-supported example. Do not fabricate program output or introduce syntax outside the selected chapter.",
+    ],
+    commerce: [
+      "For Class 9–10 commerce or economics, define the idea in context, explain the source example or process, and interpret any supplied data or calculation. State assumptions only when the source states them.",
+      "Use a short application task tied to the textbook case; do not add unsourced prices, statistics, market predictions or accounting conventions.",
+    ],
+    general: [
+      "For Class 9–10 notes, build from familiar vocabulary to one clear explanation and a source-supported example. Use age-appropriate wording, short connected paragraphs and a recap of the central idea.",
+      "Make practice move from recall to explanation and application, with every answer or success criterion tied to the supplied source. Do not add external facts to fill gaps.",
+    ],
+  };
+  return guidance[family];
+}
+
 /** One discussion task anchored in an actual note, never a fabricated NCERT experiment. */
 export function sourceDiscussion(title: string, sections: NoteSection[], subject: string, klass: string): NoteSection | undefined {
   if(isSeniorScienceStudy(klass,subject))return seniorStudyActivity(title,sections);

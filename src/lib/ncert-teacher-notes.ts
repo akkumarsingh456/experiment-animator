@@ -5,6 +5,7 @@ import { isContentsListing } from "@/lib/note-source-noise";
 import { topicEvidence } from "@/lib/topic-evidence";
 import { supportedTeachingSections, teachingSupportPrompt, teachingSupportSchema } from './topic-teaching-support';
 import { notesQualityPolicy } from "@/lib/notes-quality-policy";
+import { secondaryClassLearningGuidance } from "@/lib/learning-design";
 /**
  * NCERT teacher-style structured notes.
  *
@@ -425,6 +426,7 @@ export async function groqTeacherNotes(opts: {
     `Class: ${opts.klass} | Subject: ${opts.subject} | Chapter: ${opts.chapter}`,
     `SUBJECT DESIGN: ${learningProfile(opts.subject, opts.klass).focus}.`,
     `AGE-APPROPRIATE TEACHING: ${learningProfile(opts.subject, opts.klass).level}`,
+    ...secondaryClassLearningGuidance(opts.klass, opts.subject),
     ...notesQualityPolicy(opts.subject,opts.chapter).map(rule=>`QUALITY RULE: ${rule}`),
     "Do not impose physics sections on other subjects. Include derivations or mathematical proofs only where supported; definitions and empirical laws have explanations, not fabricated proofs. For language lessons retain important source wording and explain it in the language of the passage.",
     "Teach in this order: objective and prerequisite → concept explanation → vocabulary → worked source example/proof/derivation → one interactive task → practice with feedback → recap and exit ticket.",
