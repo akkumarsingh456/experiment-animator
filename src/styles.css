@@ -542,6 +542,8 @@
 .notebook-guide-heading { text-decoration: underline; text-decoration-color: #a3c8eb; text-decoration-thickness: 3px; text-underline-offset: 2px; margin-bottom: 4px; }
 .manual-image-controls button { padding: 5px 7px; min-height: 30px; border-radius: 5px; }
 .manual-image-controls button > svg { width: 17px; height: 17px; flex-shrink: 0; }
+.lesson-image-action-dock:empty { display: none; }
+.lesson-image-action-dock:not(:empty) { border-top: 1px solid #dbe5ee; background: rgba(255,255,255,.72); }
 .lesson-figure-panel:has(.manual-visual-only) { flex: 0 1 auto; }
 .manual-visual-only { display: flex; flex-direction: column; max-height: 100%; }
 .manual-visual-only .manual-image-stage { flex: 0 1 auto; min-height: 0; }

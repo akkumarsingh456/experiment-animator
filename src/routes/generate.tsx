@@ -1512,6 +1512,7 @@ function SlideCanvas({
                   <SimPanel slide={slide} index={sourceIndex} subject={subject} editable />
                 </div>
               )}
+              <div className="lesson-image-action-dock shrink-0" aria-label="Image import and editing tools" />
             </div>
             </>}
           </div>

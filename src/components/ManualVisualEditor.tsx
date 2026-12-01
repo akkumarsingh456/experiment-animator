@@ -2,6 +2,7 @@ import {getSharedTopicVisual,preserveTopicVisual,sharedVisualRecords} from '@/li
 import {sharedVisualKey} from '@/lib/shared-topic-visual';
 import {cachedManualBookLinks} from "@/lib/manual-book-links-cache";
 import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {createPortal} from 'react-dom';
 import {ImagePlus,Save,Move,RotateCcw,BookOpen,Search,Crop} from 'lucide-react';
 import {loadManualBookLinks} from '@/lib/manual-book-links.functions';
 import {ManualBookPdfViewer} from '@/components/ManualBookPdfViewer';
@@ -35,6 +36,8 @@ export function ManualVisualEditor({storageKey:legacyStorageKey,autoUrl,autoCont
  const [books,setBooks]=useState<Awaited<ReturnType<typeof loadManualBookLinks>>>([]);
  const [viewer,setViewer]=useState<{id:string;name:string;page:number;pages?:number[];printedRange?:{start:number;end:number}}|null>(null);
  const input=useRef<HTMLInputElement>(null),panel=useRef<HTMLDivElement>(null);
+ const [toolsDock,setToolsDock]=useState<HTMLElement|null>(null);
+ useEffect(()=>{setToolsDock(panel.current?.closest('.lesson-slide-body')?.querySelector<HTMLElement>('.lesson-image-action-dock')||null);},[storageKey]);
  const drag=useRef<{x:number;y:number;left:number;top:number}|null>(null);
  useEffect(()=>{
   let cancelled=false,hadLocal=false;dirty.current=false;setPreviousVisual(null);setPreserve(false);setToolsVisible(!manualVisualCache.has(storageKey));setOpen(false);setVisual(manualVisualCache.get(storageKey)||null);setSharedState(shareAllowed?'loading':'none');
@@ -101,20 +104,7 @@ export function ManualVisualEditor({storageKey:legacyStorageKey,autoUrl,autoCont
  async function openBooks(){if(!medEasyAllowed)return;setBookOpen(value=>!value);if(bookOpen)return;setBookLoading(true);setBookError('');try{const requestedKey=currentKey.current;const result=await cachedManualBookLinks({klass,subject,chapter,topic});if(currentKey.current!==requestedKey)return;setBooks(result);if(result[0])void cachedManualPdf(result[0].id,klass,subject).catch(()=>{});}catch{setBookError('Book links are unavailable. You can still paste a screenshot or import from your device.');}finally{setBookLoading(false);}}
  const manualOnly=!!visual&&!visual.showAuto;
  const automaticText=!!autoContent&&!visual;
- return <div ref={panel} tabIndex={0} aria-label="Topic image editor: click here and paste a screenshot" className={`manual-visual-editor relative w-full min-h-0 ${manualOnly?'manual-visual-only':automaticText?'manual-text-visual h-full flex flex-col':'h-full'}`} onPaste={paste} onDragOver={event=>event.preventDefault()} onDrop={drop}>
-   {autoSaveDevice&&deviceSaveStatus&&<p role="status" className="manual-image-controls absolute left-2 top-2 z-20 rounded bg-white/95 px-2 py-1 text-xs print:hidden">{deviceSaveStatus}</p>}
-   <div className={manualOnly?'manual-image-stage relative w-full overflow-hidden':automaticText?'manual-text-stage relative min-h-0 flex-1 overflow-auto':'absolute inset-0'} style={manualOnly?{aspectRatio:String(visual.shape==='circle'?1:imageAspect)}:undefined}>
-   {(!visual||visual.showAuto)&&(autoContent||<img className="w-full h-full object-contain" src={autoUrl} alt={alt}/>)}
-   {visual&&<div className="absolute overflow-hidden" style={{left:`${visual.x}%`,top:`${visual.y}%`,width:`${visual.width}%`,height:visual.shape==='circle'?undefined:`${Math.max(1,100-visual.y)}%`,borderRadius:visual.shape==='circle'?'50%':visual.shape==='rounded'?16:0,aspectRatio:visual.shape==='circle'?'1':undefined,cursor:open?'move':'default',touchAction:open?'none':undefined}}
-     onPointerDown={event=>{if(!open)return;event.currentTarget.setPointerCapture(event.pointerId);drag.current={x:event.clientX,y:event.clientY,left:visual.x,top:visual.y};}}
-     onPointerMove={event=>{if(!drag.current)return;const bounds=event.currentTarget.parentElement!.getBoundingClientRect();change({x:Math.max(0,Math.min(100-visual.width,drag.current.left+(event.clientX-drag.current.x)/bounds.width*100)),y:Math.max(0,Math.min(85,drag.current.top+(event.clientY-drag.current.y)/bounds.height*100))});}}
-     onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}>
-     <img src={visual.url} alt="Manually uploaded topic reference" draggable={false} onLoad={event=>{const image=event.currentTarget;if(image.naturalWidth&&image.naturalHeight)setImageAspect(image.naturalWidth/image.naturalHeight);}} className="w-full h-full object-contain object-top" style={visual.shape==='circle'?{height:'auto',aspectRatio:'1'}:undefined}/>
-   </div>}
-   </div>
-   {visual&&<ImageVerticalPosition key={storageKey} scope={storageKey}/>}
-   {visual&&<button type="button" className={`manual-image-toggle absolute right-2 top-2 z-20 ${toolsVisible?'':'manual-image-toggle-pulse'}`} aria-label={toolsVisible?'Hide image options':'Show image options'} aria-expanded={toolsVisible} title={toolsVisible?'Hide image options':'Image options: import, search, crop and save'} onClick={()=>{setToolsVisible(value=>!value);setOpen(false);setBookOpen(false);}}><ImagePlus size={19}/></button>}
-   {toolsVisible&&<div className={`manual-image-controls ${manualOnly||automaticText?'relative m-2 shrink-0':'absolute bottom-2 left-2 right-2'} flex flex-wrap gap-2 rounded-lg bg-white/95 p-3 border text-[13px] shadow`}>
+  const imageControls=toolsVisible&&(<div className={`manual-image-controls ${toolsDock||manualOnly||automaticText?'relative m-2 shrink-0':'absolute bottom-2 left-2 right-2'} flex flex-wrap gap-2 rounded-lg bg-white/95 p-3 border text-[13px] shadow`}>
      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={event=>{void upload(event.target.files?.[0]);event.target.value='';}}/>
      <button onClick={()=>input.current?.click()} title="Import a picture from your device" className="flex items-center gap-1"><ImagePlus size={15}/> From device</button>
      {medEasyAllowed&&<button onClick={()=>void openBooks()} className="flex items-center gap-1"><BookOpen size={15}/> From Med Easy book</button>}
@@ -147,8 +137,22 @@ export function ManualVisualEditor({storageKey:legacyStorageKey,autoUrl,autoCont
        </div>
        <button disabled={saving} onClick={()=>void save()} className="flex items-center gap-1 text-blue-700"><Save size={15}/>{saving?'Saving…':preserve?'Save for everyone':'Save on this device'}</button>
        <button onClick={()=>{dirty.current=true;setPreserve(false);setVisual(null);void saveManualVisual(storageKey,null).then(()=>toast.success('Automatic diagram restored.')).catch(()=>toast.error('Could not remove the saved image.'));}} className="flex items-center gap-1"><RotateCcw size={15}/> Restore automatic</button>
-     </div>}
+      </div>}
+    </div>);
+ return <div ref={panel} tabIndex={0} aria-label="Topic image editor: click here and paste a screenshot" className={`manual-visual-editor relative w-full min-h-0 ${manualOnly?'manual-visual-only':automaticText?'manual-text-visual h-full flex flex-col':'h-full'}`} onPaste={paste} onDragOver={event=>event.preventDefault()} onDrop={drop}>
+   {autoSaveDevice&&deviceSaveStatus&&<p role="status" className="manual-image-controls absolute left-2 top-2 z-20 rounded bg-white/95 px-2 py-1 text-xs print:hidden">{deviceSaveStatus}</p>}
+   <div className={manualOnly?'manual-image-stage relative w-full overflow-hidden':automaticText?'manual-text-stage relative min-h-0 flex-1 overflow-auto':'absolute inset-0'} style={manualOnly?{aspectRatio:String(visual.shape==='circle'?1:imageAspect)}:undefined}>
+   {(!visual||visual.showAuto)&&(autoContent||<img className="w-full h-full object-contain" src={autoUrl} alt={alt}/>)}
+   {visual&&<div className="absolute overflow-hidden" style={{left:`${visual.x}%`,top:`${visual.y}%`,width:`${visual.width}%`,height:visual.shape==='circle'?undefined:`${Math.max(1,100-visual.y)}%`,borderRadius:visual.shape==='circle'?'50%':visual.shape==='rounded'?16:0,aspectRatio:visual.shape==='circle'?'1':undefined,cursor:open?'move':'default',touchAction:open?'none':undefined}}
+     onPointerDown={event=>{if(!open)return;event.currentTarget.setPointerCapture(event.pointerId);drag.current={x:event.clientX,y:event.clientY,left:visual.x,top:visual.y};}}
+     onPointerMove={event=>{if(!drag.current)return;const bounds=event.currentTarget.parentElement!.getBoundingClientRect();change({x:Math.max(0,Math.min(100-visual.width,drag.current.left+(event.clientX-drag.current.x)/bounds.width*100)),y:Math.max(0,Math.min(85,drag.current.top+(event.clientY-drag.current.y)/bounds.height*100))});}}
+     onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}>
+     <img src={visual.url} alt="Manually uploaded topic reference" draggable={false} onLoad={event=>{const image=event.currentTarget;if(image.naturalWidth&&image.naturalHeight)setImageAspect(image.naturalWidth/image.naturalHeight);}} className="w-full h-full object-contain object-top" style={visual.shape==='circle'?{height:'auto',aspectRatio:'1'}:undefined}/>
    </div>}
+   </div>
+   {visual&&<ImageVerticalPosition key={storageKey} scope={storageKey}/>}
+   {visual&&<button type="button" className={`manual-image-toggle absolute right-2 top-2 z-20 ${toolsVisible?'':'manual-image-toggle-pulse'}`} aria-label={toolsVisible?'Hide image options':'Show image options'} aria-expanded={toolsVisible} title={toolsVisible?'Hide image options':'Image options: import, search, crop and save'} onClick={()=>{setToolsVisible(value=>!value);setOpen(false);setBookOpen(false);}}><ImagePlus size={19}/></button>}
+   {imageControls&&toolsDock?createPortal(imageControls,toolsDock):imageControls}
    {viewer&&medEasyAllowed&&<ManualBookPdfViewer id={viewer.id} name={viewer.name} klass={klass} subject={subject} chapter={chapter} suggestedPages={viewer.pages} printedRange={viewer.printedRange} initialPage={viewer.page} onClose={()=>{setViewer(null);panel.current?.focus();}} onImport={file=>void upload(file)}/>}
    {googleOpen&&<DiagramImagePicker query={topicDiagramQuery(klass,subject,chapter,topic)} scope={topicDiagramScope(klass,subject,chapter,topic)} onClose={()=>{setGoogleOpen(false);panel.current?.focus();}} onUse={useDiagram} onPaste={paste} onDrop={drop}/>}
    {cropOpen&&visual&&<ManualImageCropper url={visual.url} credit={visual.credit} onClose={()=>setCropOpen(false)} onApply={url=>{change({url});setCropOpen(false);setOpen(true);}}/>}
