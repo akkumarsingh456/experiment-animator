@@ -405,8 +405,17 @@
 .guided-presentation .presentation-navigation > section > button:hover { background: #cce7fa; }
 .guided-presentation .presentation-progress { background: #d8e7f2; }
 .guided-presentation .presentation-progress > span { background: #147fba; }
+.presentation-chrome-hidden .presentation-toolbar { max-height: 0; min-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; visibility: hidden; overflow: hidden; border: 0; }
+.presentation-chrome-hidden .presentation-footer { max-height: 0; min-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; visibility: hidden; overflow: hidden; border: 0; }
+.presentation-toolbar, .presentation-footer { transition: max-height .24s ease, min-height .24s ease, padding .24s ease, opacity .2s ease; }
 .guided-presentation [aria-label="Teaching bookmark"] { background: #eaf5fd; color: #244d69; border-color: #c1d9e8; }
 .guided-presentation [aria-label="Teaching bookmark"] > button { color: #214c6c; font-weight: 650; border-color: #b8cfdf; }
+.reader-chrome { flex: none; overflow: hidden; opacity: 1; visibility: visible; transition: max-height .22s ease, opacity .18s ease, transform .22s ease; }
+.reader-chrome-top { max-height: 520px; }
+.reader-chrome-bottom { max-height: 64px; }
+.reader-chrome.is-hidden { max-height: 0; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-8px); border: 0 !important; }
+.reader-chrome-bottom.is-hidden { transform: translateY(8px); }
+.reader-chrome button:focus-visible, .reader-chrome a:focus-visible, .reader-chrome summary:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
 .presentation-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #64748b; font-size: 14px; }
 .activity-source-review summary::-webkit-details-marker { display: none; }
 .activity-source-review summary:focus-visible, .lesson-presentation-checks > summary:focus-visible { outline: 3px solid #38bdf8; outline-offset: -3px; border-radius: 12px; }

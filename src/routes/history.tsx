@@ -26,7 +26,7 @@ import {
 import { signDownload } from "@/lib/ingest.functions";
 import { medEasyLibraryMetadata, combinedReferenceMatches } from "@/lib/reference-books";
 import { UploadedBookPdfViewer } from "@/components/UploadedBookPdfViewer";
-import { isEnglishNcertBookCandidate } from "@/lib/ncert-book-language";
+import { isLessonTextbook } from "@/lib/lesson-textbooks";
 
 export const Route = createFileRoute("/history")({
   head: () => ({
@@ -71,7 +71,7 @@ function HistoryPage() {
   const [subject, setSubject] = useState<string>("all");
   const [signing, setSigning] = useState<string | null>(null);
   const [libraryError, setLibraryError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{name:string;url:string}|null>(null);
+  const [preview, setPreview] = useState<{name:string;url:string;book:Row}|null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -119,7 +119,7 @@ function HistoryPage() {
       try {
         const { signedUrl } = await signDownload({ data: { path: row.storage_path } });
         if (!signedUrl) throw new Error("A secure PDF preview link could not be created.");
-        setPreview({ name: row.file_name, url: signedUrl });
+        setPreview({ name: row.file_name, url: signedUrl, book:row });
       } catch (error) {
         setOpenError(error instanceof Error ? error.message : "This uploaded PDF could not be opened. Please retry.");
       } finally {
@@ -131,7 +131,7 @@ function HistoryPage() {
 
   const useForLesson = (row:Row) => {
     const klass=String(row.class).match(/(?:class\s*)?(9|10|11|12)\b/i)?.[1];
-    if(!klass||row.status!=="ready"||!isEnglishNcertBookCandidate(row))return;
+    if(!klass||row.status!=="ready"||!isLessonTextbook(row))return;
     const chapter=row.chapter.trim()||row.file_name.replace(/\.pdf$/i,"");
     try{localStorage.setItem(`edp-ncert-book:${klass}:${row.subject}:${chapter}`,row.id);}catch{}
     navigate({to:"/generate",search:{topic:chapter,subtopics:"",klass,subject:row.subject,chapter,mode:"chapter",go:"1",workspaceId:"",workspaceAction:"open",bookId:row.id}});
@@ -276,7 +276,7 @@ function HistoryPage() {
                           </td>
                           <td className="px-3 py-2 text-right whitespace-nowrap">
 
-                            {r.status==="ready"&&isEnglishNcertBookCandidate(r)&&/(?:class\s*)?(9|10|11|12)\b/i.test(r.class)&&<Button size="sm" variant="outline" onClick={()=>useForLesson(r)} title="Generate this chapter using the selected English NCERT PDF">Use for lesson</Button>}
+                            {r.status==="ready"&&isLessonTextbook(r)&&/(?:class\s*)?(9|10|11|12)\b/i.test(r.class)&&<Button size="sm" variant="outline" onClick={()=>useForLesson(r)} title="Generate this chapter using the selected NCERT PDF">Use for lesson</Button>}
 
                             <Button
                               size="sm"
@@ -303,7 +303,7 @@ function HistoryPage() {
           </CardContent>
         </Card>
       </main>
-      {preview && <UploadedBookPdfViewer url={preview.url} name={preview.name} onClose={() => setPreview(null)} />}
+      {preview && <UploadedBookPdfViewer url={preview.url} name={preview.name} onClose={() => setPreview(null)} onUseForLesson={preview.book.status==="ready"&&isLessonTextbook(preview.book)?()=>useForLesson(preview.book):undefined} />}
     </div>
   );
 }

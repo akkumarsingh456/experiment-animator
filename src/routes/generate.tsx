@@ -418,7 +418,7 @@ function ResultView({ result, title, preparedOwnerEmail, onUseBook }: { result: 
   const [presenting, setPresenting] = useState(false);
   const [presentationPage, setPresentationPage] = useState(0);
   const [originalPage, setOriginalPage] = useState(0);
-  const [guidedDisplay, setGuidedDisplay] = useState<"page" | "presentation">("page");
+  const [guidedDisplay, setGuidedDisplay] = useState<"page" | "presentation">(search.bookId ? "presentation" : "page");
   const closePresentation = useCallback(() => setPresenting(false), []);
   const [exportMode, setExportMode] = useState<"notes" | "slides" | "guided-slides" | null>(null);
   const [exportPurpose,setExportPurpose]=useState<'pdf'|'pptx'>('pdf');

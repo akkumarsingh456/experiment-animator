@@ -62,7 +62,11 @@ export function GuidedNotesPresentation({
   const [pages, setPages] = useState<HTMLElement[]>([]);
   const [localIndex, setLocalIndex] = useState(0);
   const [showOutline, setShowOutline] = useState(false);
-  const [showTextbook, setShowTextbook] = useState(false);
+  const [showTextbook, setShowTextbook] = useState(() => typeof window !== "undefined" && Boolean(new URLSearchParams(window.location.search).get("bookId")));
+  const [chromeVisible,setChromeVisible]=useState(true);
+  const chromeTimer=useRef<ReturnType<typeof setTimeout>|null>(null),keyboardMode=useRef(false);
+  const revealChrome=useCallback(()=>{setChromeVisible(true);if(chromeTimer.current)clearTimeout(chromeTimer.current);chromeTimer.current=setTimeout(()=>{if(!keyboardMode.current)setChromeVisible(false);},2200);},[]);
+  useEffect(()=>{revealChrome();return()=>{if(chromeTimer.current)clearTimeout(chromeTimer.current);};},[revealChrome]);
   const [scale, setScale] = useState(0.5);
   const wheelNavigation = useRef({ total: 0, lastEvent: 0, lastTurn: -Infinity });
   const textbookHistoryEntry = useRef(false);
@@ -241,7 +245,12 @@ export function GuidedNotesPresentation({
     <div
       ref={shell}
       tabIndex={0}
-      className={`guided-presentation guided-slide-deck ${presentationSlides ? "original-slide-deck" : mode === "slides" ? "lecture-deck" : ""} ${inline ? "presentation-inline" : "presentation-overlay"}`}
+      onMouseMove={event=>{keyboardMode.current=false;const box=shell.current?.getBoundingClientRect();if(box&&(event.clientY-box.top<75||box.bottom-event.clientY<75))revealChrome();}}
+      onTouchStart={()=>{keyboardMode.current=false;revealChrome();}}
+      onKeyDown={event=>{if(event.key==="Tab"){keyboardMode.current=true;setChromeVisible(true);}}}
+      onFocusCapture={event=>{if(keyboardMode.current&&event.target!==event.currentTarget){setChromeVisible(true);if(chromeTimer.current)clearTimeout(chromeTimer.current);}}}
+      onBlurCapture={event=>{if(!shell.current?.contains(event.relatedTarget as Node|null)){keyboardMode.current=false;revealChrome();}}}
+      className={`guided-presentation guided-slide-deck ${chromeVisible?"":"presentation-chrome-hidden"} ${presentationSlides ? "original-slide-deck" : mode === "slides" ? "lecture-deck" : ""} ${inline ? "presentation-inline" : "presentation-overlay"}`}
       role={inline ? "region" : "dialog"}
       aria-modal={inline ? undefined : true}
       aria-label="Lesson presentation"
@@ -349,7 +358,7 @@ export function GuidedNotesPresentation({
             )}
           </div>
         </div>
-        {showTextbook && <aside className="min-h-0 w-[42%] min-w-[300px] max-w-[760px] overflow-hidden border-l border-slate-300 bg-white max-md:absolute max-md:inset-0 max-md:z-20 max-md:w-full max-md:max-w-none"><NcertSideBySideReader klass={klass} subject={subject || ""} chapter={chapter || title} onBack={closeTextbook} onUseBook={onUseBook} className="h-full rounded-none border-0 shadow-none"/></aside>}
+        {showTextbook && <aside className="min-h-0 w-1/2 min-w-[360px] max-w-[960px] overflow-hidden border-l border-slate-300 bg-white max-md:absolute max-md:inset-0 max-md:z-20 max-md:w-full max-md:max-w-none"><NcertSideBySideReader klass={klass} subject={subject || ""} chapter={chapter || title} onBack={closeTextbook} onUseBook={onUseBook} className="h-full rounded-none border-0 shadow-none"/></aside>}
       </div>
       {renderTopicRecovery?.(pageTitle(index))}
       {renderBookmarkControls?.(Array.from({length:pageCount},(_,at)=>({title:pageTitle(at),section:pageSection(at)||''})),index,goTo)}

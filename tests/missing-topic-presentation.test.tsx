@@ -8,7 +8,7 @@ vi.mock("@/lib/missing-topic-ai.functions", () => ({
     sources: [],
   }),
 }));
-vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn, createServerFn: () => ({ inputValidator() { return this; }, handler() { return async () => null; } }) }));
 vi.mock("@/lib/topic-notes.functions", () => ({
   getSimpleTopicNotes: async () => ({lines:["Primary valencies are normally ionisable.","Secondary valencies are non ionisable."],sources:[],label:"Source notes"}),
   readMissingTopicNotes: async () => null,
