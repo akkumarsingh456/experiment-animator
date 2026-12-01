@@ -10,6 +10,7 @@ import type {Slide} from './generate.functions';
 import {createHash} from 'crypto';
 import {canonicalOfficialRecoveryTopic} from './official-recovery-scope';
 import {verifiedNcertRecovery} from './verified-ncert-recovery';
+import {readLibraryIdentity} from './library-access.server';
 
 type EvidenceNote={heading:string;text:string;evidence:Array<{source:number;quote:string}>};
 type Draft={topic_present:boolean;notes:EvidenceNote[]};
@@ -90,7 +91,9 @@ async function writeAttentionTopic(input:AttentionScope):Promise<AttentionNotes|
    await persistedAttention(canonical,notes);return notes;
   }
  }
- if(!hasGatewayKey()&&!process.env.GROQ_API_KEY)return snapshotFallback();
+ // Deterministic source extraction remains available to everyone. Only the
+ // model-assisted rewrite is gated because it spends configured AI credits.
+ if(!await readLibraryIdentity()||!hasGatewayKey()&&!process.env.GROQ_API_KEY)return snapshotFallback();
  const evidence=sources.map((source,index)=>({source:index,title:source.title,sourceClass:source.sourceClass,provider:source.provider,url:source.url,text:attentionEvidenceWindows(canonical.topic,source.text,canonical.chapter)})).filter(row=>row.text);
  if(!evidence.length)return snapshotFallback();
  const prompt=[

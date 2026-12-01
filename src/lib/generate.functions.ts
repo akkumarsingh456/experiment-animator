@@ -174,7 +174,9 @@ export const generateSlideImage = createServerFn({ method: "POST" })
 
 
     const { createFreeContextIllustration } = await import("@/lib/hf-image-provider.server");
-    const contextUrl = await createFreeContextIllustration(data.subject, [data.chapter,data.title].filter(Boolean).join(' — '), (data.key_terms || []).map(item=>item.term));
+    let signedInForAi = false;
+    try { const { readLibraryIdentity } = await import('./library-access.server'); signedInForAi = !!await readLibraryIdentity(); } catch { /* Keep the local infographic available if auth is unavailable. */ }
+    const contextUrl = signedInForAi ? await createFreeContextIllustration(data.subject, [data.chapter,data.title].filter(Boolean).join(' — '), (data.key_terms || []).map(item=>item.term)) : undefined;
     try {
       await (db as any).from("slide_image_cache").upsert({
         cache_key: cacheKey,
@@ -1575,6 +1577,10 @@ async function completeAttentionFallback(data:z.infer<typeof Input>,lessonKey:st
 export const generateLesson = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Input.parse(d))
   .handler(async ({ data }): Promise<GenerationResult> => {
+    // Core source-based notes remain public. Optional model rewrites run only
+    // for a verified teacher so anonymous traffic cannot spend provider keys.
+    let aiSpendAllowed = false;
+    try { const { readLibraryIdentity } = await import('./library-access.server'); aiSpendAllowed = !!await readLibraryIdentity(); } catch { /* Deterministic notes remain available. */ }
     // Lesson cache — same (class, subject, chapter, topic, subtopics, mode) returns instantly.
     // Quiz items are rebuilt from source statements after cache lookup.
     const lessonKey = hashKey([
@@ -1891,7 +1897,7 @@ export const generateLesson = createServerFn({ method: "POST" })
     // dropped, and if the gateway is unavailable the deterministic local
     // sectioniser is used, so notes are always present and always NCERT-only.
     let notedSlides:Slide[] = await attachTeacherNotes(contentSlides, {
-      apiKey: process.env.GROQ_API_KEY,
+      apiKey: aiSpendAllowed ? process.env.GROQ_API_KEY : undefined,
       klass: String(data.klass || ""),
       subject: String(data.subject || ""),
       chapter: String(data.chapter || data.topic || ""),
@@ -1915,7 +1921,7 @@ export const generateLesson = createServerFn({ method: "POST" })
       notedSlides.map((sl) => sl.topic_recovery?undefined:(sl as any).sections as NoteSection[] | undefined),
       groundNorm,
       {
-        apiKey: process.env.GROQ_API_KEY,
+        apiKey: aiSpendAllowed ? process.env.GROQ_API_KEY : undefined,
         subject: String(data.subject || ""),
         chapter: String(data.chapter || data.topic || ""),
       },

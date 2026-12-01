@@ -12,6 +12,8 @@ const eligible = (slide: Slide) => (!slide.kind || slide.kind === 'content' || s
 /** A common, additive exit for fresh, cached and recovered lessons. Never rewrite
  * core notes, completeness/verification status, quizzes or imported images. */
 export async function addLessonTeachingSupport(lesson: GenerationResult, scope: Scope): Promise<GenerationResult> {
+  const { readLibraryIdentity } = await import('./library-access.server');
+  if (!await readLibraryIdentity()) return lesson;
   if (!hasGatewayKey() && !process.env.GROQ_API_KEY) return lesson;
   try {
     const candidates = await Promise.all(lesson.slides.map(async (slide, index) => {

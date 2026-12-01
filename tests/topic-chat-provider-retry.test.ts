@@ -1,6 +1,7 @@
 import {it,expect,vi,beforeEach,afterEach} from 'vitest';
 const mocks=vi.hoisted(()=>({gateway:vi.fn(),key:vi.fn()}));
 vi.mock('@/lib/structured-response-client',()=>({hasGatewayKey:mocks.key,gatewayJSON:mocks.gateway}));
+vi.mock('@/lib/library-access.server',()=>({readLibraryIdentity:async()=>({id:'teacher',email:'teacher@example.test',name:'Teacher',admin:false})}));
 import {topicChatDrafts,hasTopicChatProvider} from '@/lib/topic-chat-providers.server';
 const options={prompt:'Explain the selected topic using these sources.',schema:{type:'object'}};
 const draft={topic_present:true,notes:[]};

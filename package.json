@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:slides": "vitest run tests/slides.test.ts",
     "check:selected-subjects": "vitest run tests/selected-subjects-formula-audit.test.tsx tests/ncert-display-cleanup.test.tsx",
-    "check:formulas": "vitest run tests/optics-presentation.test.tsx tests/formula-presentation.test.tsx tests/mass-defect-layout.test.tsx tests/latex.test.ts tests/source-formulas-offline.test.tsx tests/source-formula-supplements.test.ts tests/repeated-source-syntax.test.ts tests/all-subject-notes.test.tsx tests/chemistry-notation-audit.test.tsx tests/chapter-formula-audit.test.tsx"
+    "check:formulas": "vitest run tests/optics-presentation.test.tsx tests/formula-presentation.test.tsx tests/mass-defect-layout.test.tsx tests/latex.test.ts tests/source-formulas-offline.test.tsx tests/source-formula-supplements.test.ts tests/repeated-source-syntax.test.ts tests/all-subject-notes.test.tsx tests/chemistry-notation-audit.test.tsx tests/chapter-formula-audit.test.tsx",
+    "security:check": "bun audit && bunx vitest run tests/security-headers.test.ts tests/data-access-security.test.ts"
   },
   "dependencies": {
     "@gradio/client": "^2.7.1",
@@ -85,7 +86,7 @@
     "unpdf": "^1.9.1",
     "vaul": "^1.1.2",
     "vite-tsconfig-paths": "^6.0.2",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
@@ -94,7 +95,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.2.0",
-    "@vitest/ui": "^4.1.10",
+    "@vitest/ui": "^4.1.12",
     "drizzle-kit": "0.x",
     "drizzle-orm": "0.x",
     "eslint": "^9.32.0",
@@ -103,13 +104,18 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
-    "happy-dom": "^20.10.6",
+    "happy-dom": "^21.0.4",
     "nitro": "3.0.260603-beta",
     "postgres": "^3.4.9",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
     "vite": "^8.0.16",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "esbuild": "^0.28.1",
+    "image-size": "2.0.3",
+    "minimatch": "11.0.1"
   }
 }

@@ -1,6 +1,7 @@
 import {createServerFn} from '@tanstack/react-start';
 import {z} from 'zod';
 import {sharedVisualKey} from './shared-topic-visual';
+import {readLibraryIdentity} from './library-access.server';
 
 const field=z.string().trim().min(1).max(500);
 const scopeSchema=z.object({klass:field,subject:field,chapter:field,topic:field,slideId:z.string().trim().min(1).max(80)}).strict();
@@ -22,6 +23,10 @@ export const loadSharedTopicVisual=createServerFn({method:'POST'}).inputValidato
 
 /** Deliberate public contribution: callers must explicitly confirm this exact slide. */
 export const saveSharedTopicVisual=createServerFn({method:'POST'}).inputValidator((raw:unknown)=>z.object({scope:scopeSchema,visual:visualSchema,confirmed:z.literal(true)}).parse(raw)).handler(async({data})=>{
+  // Anyone may read a published slide image, but only a verified teacher may
+  // contribute one. Never permit a public request to replace shared content.
+  const user=await readLibraryIdentity();
+  if(!user)throw new Error('Sign in with a verified teacher account to preserve an image for everyone.');
   const bytes=Uint8Array.from(atob(data.visual.url.split(',')[1]),char=>char.charCodeAt(0));
   if(bytes.length>6_000_000)throw new Error('Crop or reduce the image before sharing it (maximum 6 MB).');
   const png=bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71;
@@ -36,8 +41,12 @@ export const saveSharedTopicVisual=createServerFn({method:'POST'}).inputValidato
     if(error&&!/already exists|duplicate/i.test(error.message))throw new Error('Shared image storage could not be prepared.');
   }
   const record={scope:data.scope,visual:data.visual,savedAt:new Date().toISOString()};
-  const {error}=await db.storage.from(BUCKET).upload(await objectPath(data.scope),new Blob([JSON.stringify(record)],{type:'application/json'}),{contentType:'application/json',upsert:true,cacheControl:'0'});
-  if(error)throw new Error('The image was not saved for everyone. Please try again.');
+  const {error}=await db.storage.from(BUCKET).upload(await objectPath(data.scope),new Blob([JSON.stringify(record)],{type:'application/json'}),{contentType:'application/json',upsert:false,cacheControl:'0'});
+  if(error){
+    if(Number(error.statusCode||error.status)===409||/already exists|duplicate/i.test(error.message))
+      throw new Error('A shared image already exists for this slide. Public replacement is disabled; save a personal copy or ask the project owner to update it.');
+    throw new Error('The image was not saved for everyone. Please try again.');
+  }
   // Do not report success for a write that cannot be read back after refresh.
   const confirmed=await db.storage.from(BUCKET).download(await objectPath(data.scope));
   if(confirmed.error||!confirmed.data)throw new Error('The shared image could not be confirmed in storage. Your image is still open; please try saving again.');

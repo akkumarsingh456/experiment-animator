@@ -7,6 +7,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { readLibraryIdentity } from "./library-access.server";
 
 const Input = z.object({
   text: z.string().max(4000).optional(),
@@ -20,6 +21,7 @@ export type PenLatexResult = { lines: string[]; error?: string };
 export const penToLatex = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Input.parse(d))
   .handler(async ({ data }): Promise<PenLatexResult> => {
+    if (!await readLibraryIdentity()) return { lines: [], error: "Sign in with a verified teacher account to use AI handwriting recognition." };
     const apiKey = process.env["GROQ_API_KEY"];
     if (!apiKey) return { lines: [], error: "AI is not configured." };
     if (!data.text?.trim() && !data.imageDataUrl) return { lines: [], error: "Nothing to read." };

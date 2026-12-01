@@ -18,6 +18,14 @@ export async function gatewayJSON<T>(opts: {
   reasoningEffort?: "low" | "medium" | "high";
   images?: string[];
 }): Promise<T | null> {
+  // Calls to the managed gateway consume project credits. Keep the provider
+  // key server-side and require a verified teacher session at the spend point.
+  try {
+    const { readLibraryIdentity } = await import('./library-access.server');
+    if (!await readLibraryIdentity()) return null;
+  } catch {
+    return null;
+  }
   const key = process.env.LOVABLE_API_KEY;
   if (!key) return null;
   try {

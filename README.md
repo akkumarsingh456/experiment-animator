@@ -130,6 +130,34 @@ server-side configuration and availability.
   teacher sign-in. Sign-in is for private workspace saving; source-book
   administration is restricted.
 
+### Security checks and data protection
+
+- Run `bun run security:check` to audit the committed `bun.lock` against published
+  dependency advisories and run the security regression tests. GitHub Actions
+  runs the same check on pushes, pull requests, weekly, and when started manually.
+- The check covers the server's baseline browser-protection headers, the
+  source-library read/write boundary, read-only source-book storage rules,
+  private image-diagnostic access, and shared-slide-image write safeguards.
+- AI provider keys and the Supabase service-role key are server-only. AI-assisted
+  requests that can consume configured provider credits require a verified,
+  signed-in teacher session. Public textbook-based lesson preparation and local
+  diagrams remain available; when signed out, lesson generation uses its
+  deterministic source-based path and omits optional AI additions.
+- Shared topic images can be read publicly for their lesson slide. A verified
+  teacher must sign in to publish one, and an existing shared image cannot be
+  overwritten by public requests. Private teacher backups are stored separately
+  and require an authenticated account.
+- NCERT source PDFs are stored in a private bucket and opened through short-lived
+  signed links. Book and extracted-source records are read-only from the browser;
+  database migrations restrict source writes and freeze existing source content.
+  Public reading is intentional and does not make the storage bucket or private
+  teacher workspace public.
+- These repository checks do not inspect live Lovable/Supabase settings or
+  guarantee protection from every attack. After deploying database migrations,
+  rerun Lovable's Security scan and verify the live project's RLS policies,
+  bucket privacy, authentication settings, and secret bindings. Provider-side
+  quotas and abuse limits remain controlled by the hosting and AI services.
+
 ### NCERT textbook reader, navigation, and highlights
 
 - **English-edition selection:** The NCERT reader filters out books identified as

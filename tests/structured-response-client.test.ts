@@ -1,4 +1,5 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
+vi.mock('@/lib/library-access.server',()=>({readLibraryIdentity:async()=>({id:'teacher',email:'teacher@example.test',name:'Teacher',admin:false})}));
 import {gatewayJSON,hasGatewayKey} from '@/lib/structured-response-client';
 
 afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();vi.restoreAllMocks();});

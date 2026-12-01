@@ -1,5 +1,6 @@
 import {gatewayJSON,hasGatewayKey} from './structured-response-client';
 import {hasGeminiCloudBridge,cloudGeminiDraft} from './gemini-cloud-bridge.server';
+import {readLibraryIdentity} from './library-access.server';
 
 /** Keys stay server-side. Only the missing-topic chat uses these providers. */
 export type TopicChatProvider='auto'|'gemini'|'groq';
@@ -41,6 +42,9 @@ async function topicRequest(url:string,options:RequestInit):Promise<Response|nul
 
 /** Caller verifies each candidate against source evidence before accepting it. */
 export async function* topicChatDrafts(options:{prompt:string;schema:Record<string,unknown>;provider?:TopicChatProvider}){
+ // Provider calls consume project credentials/quotas. Do not expose them to
+ // anonymous traffic; source extraction and local lesson generation stay open.
+ if(!await readLibraryIdentity())throw new Error('Sign in with a verified teacher account to use AI-assisted notes.');
  const geminiKey=process.env.GEMINI_API_KEY||process.env.GOOGLE_API_KEY;
  if(!geminiKey&&options.provider!=='groq'&&hasGeminiCloudBridge()){
   try{
