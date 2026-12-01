@@ -1,5 +1,5 @@
 import { bookMatchesLesson } from "@/lib/generate.functions";
-import { isEnglishNcertBookCandidate, isEnglishNcertExtractedText } from "@/lib/ncert-book-language";
+import { isNcertBookCandidateForSubject, isNcertExtractedTextForSubject } from "@/lib/ncert-book-language";
 import { selectNcertChapterBook } from "@/lib/ncert-lesson-book-selection";
 
 const clean = (value: string) => value.toLowerCase().replace(/\.pdf$/i, "").replace(/^chapter\s*\d+\s*[:.\-]?\s*/i, "").replace(/\([^)]*\)/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -50,7 +50,7 @@ export async function resolveNcertLessonBook(data: { klass: string; subject: str
   const requestedSubject = data.subject.trim().toLowerCase();
   const isJuniorScience = Number(data.klass.replace(/\D/g, "")) <= 10 && requestedSubject === "science";
   const candidates = rows.filter(book => {
-    if (!book.storage_path || book.source_kind === "reference" || !isEnglishNcertBookCandidate(book)) return false;
+    if (!book.storage_path || book.source_kind === "reference" || !isNcertBookCandidateForSubject(book, data.subject)) return false;
     const metadata = { class: String(book.class || ""), subject: String(book.subject || ""), file_name: book.file_name, chapter: book.chapter };
     if (!bookMatchesLesson(metadata, data.klass, data.subject)) return false;
     const identity = String(book.file_name || "") + " " + String(book.chapter || "");
@@ -76,9 +76,9 @@ export async function resolveNcertLessonBook(data: { klass: string; subject: str
     const chapterPage = chapterRow && Number.isInteger(chapterRow.page_number) && chapterRow.page_number > 0 ? chapterRow.page_number : null;
     const metadataExact = clean(String(book.chapter || "")) === wanted || clean(String(book.file_name || "")) === wanted;
     const evidenceScore = contents.printedPage ? 10000 : chapterPage ? 6000 : metadataExact ? 3000 : 0;
-    const englishEdition = isEnglishNcertExtractedText(pageRows.slice(0, 12).map(row => row.text || "").join(" "));
-    return { book, contents, chapterPage, evidenceScore, englishEdition };
-  }))).filter(item => item.englishEdition);
+    const languageMatches = isNcertExtractedTextForSubject(pageRows.slice(0, 12).map(row => row.text || "").join(" "), data.subject);
+    return { book, contents, chapterPage, evidenceScore, languageMatches };
+  }))).filter(item => item.languageMatches);
   const selected = selectNcertChapterBook(inspected.map(item => ({
     ...item.book,
     contentsPage: item.contents.contentsPage,

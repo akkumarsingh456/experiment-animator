@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEnglishNcertBookCandidate, isEnglishNcertExtractedText } from "@/lib/ncert-book-language";
+import { isEnglishNcertBookCandidate, isEnglishNcertExtractedText, isNcertBookCandidateForSubject, isNcertExtractedTextForSubject } from "@/lib/ncert-book-language";
 
 describe("NCERT book language detection", () => {
   it.each([
@@ -43,5 +43,13 @@ describe("NCERT book language detection", () => {
   it("rejects Hindi-dominant extracted text while allowing occasional Hindi in English books", () => {
     expect(isEnglishNcertExtractedText("यह हिंदी पाठ ".repeat(30))).toBe(false);
     expect(isEnglishNcertExtractedText(("English textbook text ".repeat(30)) + "यह")).toBe(true);
+  });
+
+  it("uses the matching NCERT script for Hindi and Sanskrit lessons", () => {
+    expect(isNcertBookCandidateForSubject({file_name:"NCERT_CLASS_10_HINDI.pdf"},"Hindi")).toBe(true);
+    expect(isNcertBookCandidateForSubject({file_name:"NCERT_CLASS_10_HINDI.pdf"},"Physics")).toBe(false);
+    expect(isNcertExtractedTextForSubject("यह हिंदी पाठ ".repeat(30),"Hindi")).toBe(true);
+    expect(isNcertExtractedTextForSubject("English textbook content ".repeat(30),"Hindi")).toBe(false);
+    expect(isNcertExtractedTextForSubject("English textbook content ".repeat(30),"Physics")).toBe(true);
   });
 });
