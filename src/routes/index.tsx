@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import {
   SYLLABUS_CLASSES,
-  subjectsForClass,
+  lessonSubjectsForClass,
   chaptersFor,
   subtopicsFor,
 } from "@/lib/ncert-syllabus";
@@ -63,10 +63,10 @@ function GeneratorBlock() {
   const [customTopic, setCustomTopic] = useState("");
   const lang = isLang(subject);
 
-  // Every dropdown is driven strictly by the built-in NCERT syllabus.
-  // Keep every syllabus subject available; the language-specific chapter mode
-  // below is intentionally part of the same lesson-preparation workflow.
-  const subjects = useMemo(() => subjectsForClass(klass), [klass]);
+  // Only show the six catalogues offered on the homepage. Language syllabus
+  // data remains available to existing notes and saved lessons, but is not a
+  // lesson-preparation choice until a complete catalogue is intentionally added.
+  const subjects = useMemo(() => lessonSubjectsForClass(klass), [klass]);
   const chapters = useMemo(() => chaptersFor(klass, subject), [klass, subject]);
   const subOptions = useMemo(
     () => (chapter ? subtopicsFor(klass, subject, chapter) : []),

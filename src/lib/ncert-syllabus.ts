@@ -241,6 +241,21 @@ export function subjectsForClass(klass: string): string[] {
   return Object.keys(NCERT_SYLLABUS[klass] || {});
 }
 
+/** Subjects surfaced in the lesson-preparation selector and homepage catalogues. */
+const LESSON_SUBJECT_CATALOGUES = [
+  "Social Science",
+  "Science",
+  "Physics",
+  "Chemistry",
+  "Mathematics",
+  "Computer Science",
+];
+
+export function lessonSubjectsForClass(klass: string): string[] {
+  const available = new Set(subjectsForClass(klass));
+  return LESSON_SUBJECT_CATALOGUES.filter(subject => available.has(subject));
+}
+
 export function chaptersFor(klass: string, subject: string): SyllabusChapter[] {
   return NCERT_SYLLABUS[klass]?.[subject] || [];
 }
