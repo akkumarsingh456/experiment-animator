@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      book_requests: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          requester_name: string
+          status: string
+          user_id: string
+          verified_email: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          requester_name: string
+          status?: string
+          user_id: string
+          verified_email: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          requester_name?: string
+          status?: string
+          user_id?: string
+          verified_email?: string
+        }
+        Relationships: []
+      }
       lesson_build_jobs: {
         Row: {
           attempts: number
@@ -359,7 +389,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_source_library_admin: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
