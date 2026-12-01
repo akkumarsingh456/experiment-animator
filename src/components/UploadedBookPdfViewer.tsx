@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from "react";
 import {loadPdfjs} from "@/lib/pdf-extract";
-import type {PDFDocumentProxy} from "pdfjs-dist";
+import type {PDFDocumentProxy,PDFDocumentLoadingTask} from "pdfjs-dist";
 import {X,ZoomIn,ZoomOut,ChevronLeft,ChevronRight} from "lucide-react";
 
 export function UploadedBookPdfViewer({url,name,onClose}:{url:string;name:string;onClose:()=>void}){
@@ -8,9 +8,9 @@ export function UploadedBookPdfViewer({url,name,onClose}:{url:string;name:string
  const [page,setPage]=useState(1),[pages,setPages]=useState(0),[zoom,setZoom]=useState(1);
  const [loading,setLoading]=useState(true),[error,setError]=useState("");
  const canvas=useRef<HTMLCanvasElement>(null),scroller=useRef<HTMLDivElement>(null),wheelTarget=useRef(0),frame=useRef<number|null>(null);
- useEffect(()=>{let cancelled=false;let doc:PDFDocumentProxy|null=null;setLoading(true);setError("");
-  void (async()=>{const response=await fetch(url);if(!response.ok)throw new Error("The signed PDF link expired or the file could not be downloaded. Close this preview and try Open again.");const bytes=new Uint8Array(await response.arrayBuffer());const lib=await loadPdfjs();doc=await lib.getDocument({data:bytes}).promise;if(cancelled){await doc.destroy();return;}setPdf(doc);setPages(doc.numPages);setPage(1);})().catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:"This PDF could not be opened.");}).finally(()=>{if(!cancelled)setLoading(false);});
-  return()=>{cancelled=true;void doc?.destroy();};
+ useEffect(()=>{let cancelled=false;let doc:PDFDocumentProxy|null=null;let loadingTask:PDFDocumentLoadingTask|undefined;setLoading(true);setError("");
+  void (async()=>{const response=await fetch(url);if(!response.ok)throw new Error("The signed PDF link expired or the file could not be downloaded. Close this preview and try Open again.");const bytes=new Uint8Array(await response.arrayBuffer());const lib=await loadPdfjs();loadingTask=lib.getDocument({data:bytes});doc=await loadingTask.promise;if(cancelled){await loadingTask.destroy();return;}setPdf(doc);setPages(doc.numPages);setPage(1);})().catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:"This PDF could not be opened.");}).finally(()=>{if(!cancelled)setLoading(false);});
+  return()=>{cancelled=true;void loadingTask?.destroy().catch(()=>{});};
  },[url]);
  useEffect(()=>{let cancelled=false;let task:{cancel:()=>void}|undefined;if(!pdf||!canvas.current)return;
   void pdf.getPage(page).then(p=>{if(cancelled||!canvas.current)return;const viewport=p.getViewport({scale:1.2*zoom});const target=canvas.current;target.width=Math.ceil(viewport.width);target.height=Math.ceil(viewport.height);target.style.width=viewport.width+"px";target.style.height=viewport.height+"px";const ctx=target.getContext("2d");if(!ctx)throw new Error("PDF canvas is unavailable.");const render=p.render({canvas:target,canvasContext:ctx,viewport});task=render;return render.promise;}).then(()=>{if(!cancelled){wheelTarget.current=0;scroller.current?.scrollTo({top:0,left:0,behavior:"auto"});}}).catch(e=>{if(!cancelled&&e?.name!=="RenderingCancelledException")setError("This PDF page could not be rendered.");});
