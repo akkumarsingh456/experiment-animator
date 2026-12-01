@@ -28,7 +28,7 @@ for current coverage.
    statement is correct.
 4. **Add teaching resources.** Where available, use topic diagrams, import and
    crop an image, consult experiment material, and review chapter-linked
-   questions. Teachers can write or paste their own notes. The optional Gemini
+   questions. Teachers can write or paste their own notes. The optional AI
    topic assistant can draft supplementary points for review before insertion.
 5. **Save and plan.** Continue with device drafts, or sign in to keep confirmed
    lesson backups and private next-class plans in the Teacher workspace.
@@ -39,6 +39,7 @@ for current coverage.
 
 - Uploaded books open inside the application in a dedicated PDF preview instead of navigating directly to a temporary signed-URL browser tab.
 - The preview renders the signed PDF through the app's PDF.js reader, provides page navigation and zoom buttons, and supports Ctrl/Command + mouse-wheel zoom.
+- The page field accepts a direct PDF page number (including multi-digit values such as 205); press Enter or **Go** to jump. It validates the page against the selected PDF's actual page count.
 - Ordinary wheel scrolling is reduced to a gentler 55% of the wheel delta and applied through animation frames. PDF preview errors are shown in the app with a retry path instead of a blank browser error page.
 - Signed download URLs are still generated server-side for recorded library files only; this preview does not make the private storage bucket public.
 
@@ -47,6 +48,7 @@ for current coverage.
 - Primary textbook extraction and the side-by-side NCERT reader accept only PDFs whose filename explicitly contains `NCERT`, and whose class and subject metadata match the selected lesson. The word `English` is not required in the filename: neutral English-script NCERT names are accepted.
 - Explicit Hindi-medium markers and non-NCERT PDFs (including Oswaal, PW, coaching notes and other revision books) are excluded from the primary NCERT source inventory and cannot be selected as the NCERT reader PDF.
 - The NCERT reader checks eligible matching books and their extracted contents to find the requested chapter. If no matching NCERT PDF exists, it reports that no eligible textbook was found instead of silently opening a different publisher's book.
+- From the reader, a teacher can select a different ready NCERT PDF for the same class and subject, remember that choice, and use it for lesson generation. The chosen book is shown alongside the lesson in split-screen; unmatched or unready books can still be inspected from the Uploaded books library.
 - Standard lesson generation no longer appends uploaded revision-book content to the NCERT-grounded lesson output. Existing lesson cache keys were versioned so older mixed-source cached lessons are not reused.
 - This filter does not delete uploaded PDFs; they remain in the uploaded-books catalogue for separate reference. Tests cover explicit NCERT filenames, language markers, wrong publishers and neutral NCERT filenames.
 
@@ -107,7 +109,7 @@ Teacher edits/adds notes → saves → presents or exports PDF/PPTX
 Lesson preparation is not the same as asking a general chatbot to invent a full
 lesson. Much of the main lesson structure is assembled from the matching
 available textbook context and deterministic formatting helpers. The optional
-Gemini topic chat is a separate, supplementary workflow; its reply should be
+AI topic chat is a separate, supplementary workflow; its reply should be
 reviewed before it is added to lesson notes. AI access depends on the website's
 server-side configuration and availability.
 
@@ -193,8 +195,43 @@ server-side configuration and availability.
   still compare important claims and worked solutions with the matching
   textbook. New tests cover the reported flattened instantaneous-velocity
   example, valid prose/LaTeX and additive teaching-support content.
-- The repository changes have been committed, but the complete test suite and
-  production build must still be run in the deployment environment.
+- A successful local test/build does not verify production secrets, deployment
+  bindings, live provider quotas, or every external PDF and AI response.
+
+### Lesson image tools and class-specific notes
+
+- In the presentation editor, the image actions are docked at the bottom of the
+  full slide's visual panel so the topic diagram and source-book image remain
+  readable. The existing **From device**, **From Med Easy book**, and **Check
+  Google** actions remain available, along with crop, sizing, save, and preserve
+  controls where applicable.
+- Class 9–10 note guidance is tailored by subject: for example, science notes
+  explain concepts through source-supported examples and process visuals, while
+  mathematics notes establish theorem conditions and show justified solution
+  steps. Other subjects receive matching age-appropriate guidance. This adjusts
+  organization and wording; it does not add unsupported source claims.
+- The textbook reader's top and bottom controls reveal on pointer activity and
+  hide after a short idle period. Keyboard focus keeps the controls available.
+
+### AI providers and output-token limits
+
+- Lesson generation uses the configured server-side structured-response gateway
+  where available; its client does not impose an application-level output-token
+  limit. The supplementary topic assistant can use Gemini, Groq, and the managed
+  website AI gateway according to the server configuration and fallback path.
+- Gemini's default topic-chat model and Groq's default `openai/gpt-oss-120b` now
+  allow up to 65,536 output tokens. The lesson-note and additive teaching-support
+  Groq fallbacks also request that ceiling. For topic chat, set
+  `GEMINI_TOPIC_CHAT_MAX_OUTPUT_TOKENS` or
+  `GROQ_TOPIC_CHAT_MAX_COMPLETION_TOKENS` to a smaller positive integer (minimum
+  1,024) when a tighter limit is desired; values above 65,536 are clamped. A
+  custom model defaults to 12,000 tokens unless an override is configured.
+- These values are upper limits, not a promise that a request will use the full
+  amount or keep working indefinitely. Provider quotas, model limits, rate
+  limits, network timeouts, and hosting execution limits remain external
+  constraints. If an optional AI provider is unavailable, the core
+  source-based lesson workflow remains available; optional AI additions can be
+  retried or skipped.
 
 ### Supabase configuration for new-tab and SSR views
 
@@ -259,8 +296,9 @@ server-side configuration and availability.
   a searchable source library. Lesson retrieval is scoped to the selected class,
   subject, chapter, and topic. Supabase/Lovable integrations support configured
   storage, authentication, and cloud features.
-- **AI:** The optional topic-notes assistant uses a server-side Gemini connection
-  when configured. API keys stay on the server; the main lesson workflow and
+- **AI:** The optional topic-notes assistant can use server-side Gemini, Groq,
+  and the managed website AI gateway, depending on configured credentials and
+  availability. API keys stay on the server; the main lesson workflow and
   source-review display are separate from that optional chat.
 - **Educational output:** KaTeX renders mathematical notation; PDF.js and UnPDF
   support PDF reading/extraction; jsPDF supports PDF output; PptxGenJS creates

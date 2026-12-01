@@ -50,7 +50,7 @@ export async function addLessonTeachingSupport(lesson: GenerationResult, scope: 
         if (!result && process.env.GROQ_API_KEY) {
           const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
-            body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: [{ role: 'user', content: prompt }], response_format: { type: 'json_object' } }),
+            body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: [{ role: 'user', content: prompt }], response_format: { type: 'json_object' }, max_completion_tokens: 65_536 }),
           });
           if (response.ok) { const body = await response.json(); result = JSON.parse(body?.choices?.[0]?.message?.content || 'null'); }
         }

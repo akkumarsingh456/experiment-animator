@@ -3,6 +3,13 @@ import {hasGeminiCloudBridge,cloudGeminiDraft} from './gemini-cloud-bridge.serve
 
 /** Keys stay server-side. Only the missing-topic chat uses these providers. */
 export type TopicChatProvider='auto'|'gemini'|'groq';
+const MAX_OUTPUT_TOKENS=65_536;
+function outputTokenLimit(raw:string|undefined,model:string,defaultModel:string){
+ const fallback=model===defaultModel?MAX_OUTPUT_TOKENS:12_000;
+ if(!raw)return fallback;
+ const parsed=Number(raw);
+ return Number.isSafeInteger(parsed)&&parsed>=1_024?Math.min(parsed,MAX_OUTPUT_TOKENS):fallback;
+}
 export function hasTopicChatProvider(provider:TopicChatProvider='auto'){
  if(provider==='gemini')return Boolean(process.env.GEMINI_API_KEY||process.env.GOOGLE_API_KEY||hasGeminiCloudBridge()||hasGatewayKey());
  if(provider==='groq')return Boolean(process.env.GROQ_API_KEY);
@@ -43,11 +50,13 @@ export async function* topicChatDrafts(options:{prompt:string;schema:Record<stri
  }
  if(geminiKey&&options.provider!=='groq'){
   try{
-   const model=process.env.GEMINI_TOPIC_CHAT_MODEL||'gemini-3.1-flash-lite';
+   const defaultModel='gemini-3.1-flash-lite';
+   const model=process.env.GEMINI_TOPIC_CHAT_MODEL||defaultModel;
    if(!/^[a-zA-Z0-9._-]{1,100}$/.test(model))throw new Error('Invalid configured model');
+   const maxOutputTokens=outputTokenLimit(process.env.GEMINI_TOPIC_CHAT_MAX_OUTPUT_TOKENS,model,defaultModel);
    const response=await topicRequest(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
     method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':geminiKey},
-    body:JSON.stringify({contents:[{role:'user',parts:[{text:options.prompt}]}],generationConfig:{responseMimeType:'application/json',responseJsonSchema:options.schema,maxOutputTokens:12000}}),
+    body:JSON.stringify({contents:[{role:'user',parts:[{text:options.prompt}]}],generationConfig:{responseMimeType:'application/json',responseJsonSchema:options.schema,maxOutputTokens}}),
    });
    if(response?.ok){
     const body=await response.json() as {candidates?:Array<{finishReason?:string;content?:{parts?:Array<{text?:string;thought?:boolean}>}}>};
@@ -61,9 +70,12 @@ export async function* topicChatDrafts(options:{prompt:string;schema:Record<stri
  }
  if(process.env.GROQ_API_KEY&&options.provider!=='gemini'){
   try{
+   const defaultModel='openai/gpt-oss-120b';
+   const model=process.env.GROQ_TOPIC_CHAT_MODEL||defaultModel;
+   const maxCompletionTokens=outputTokenLimit(process.env.GROQ_TOPIC_CHAT_MAX_COMPLETION_TOKENS,model,defaultModel);
    const response=await topicRequest('https://api.groq.com/openai/v1/chat/completions',{
     method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${process.env.GROQ_API_KEY}`},
-    body:JSON.stringify({model:process.env.GROQ_TOPIC_CHAT_MODEL||'openai/gpt-oss-120b',messages:[{role:'user',content:options.prompt+'\nReturn JSON matching this schema: '+JSON.stringify(options.schema)}],response_format:{type:'json_object'},max_completion_tokens:12000}),
+    body:JSON.stringify({model,messages:[{role:'user',content:options.prompt+'\nReturn JSON matching this schema: '+JSON.stringify(options.schema)}],response_format:{type:'json_object'},max_completion_tokens:maxCompletionTokens}),
    });
    if(response?.ok){
     const body=await response.json() as {choices?:Array<{finish_reason?:string;message?:{content?:string}}>};

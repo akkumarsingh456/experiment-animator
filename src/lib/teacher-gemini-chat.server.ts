@@ -52,7 +52,7 @@ export async function teacherGeminiChat(scope:AttentionScope,input:{request?:str
    return [`**${heading}:** ${text}`];
   });
   const checked=crossCheckGeneratedLines(lines);
-  if(checked.lines.length)return {provider:candidate.provider,label:`${candidate.provider} AI draft - review before teaching`,lines:checked.lines,sources:[] as Array<{url:string;title:string}>,generation_review:{checked:checked.checked,removed:checked.removed,pass:checked.pass,issues:checked.issues}};
+  if(checked.lines.length){const provider='provider'in candidate?candidate.provider:'Gemini';return {provider,label:`${provider} AI draft - review before teaching`,lines:checked.lines,sources:[] as Array<{url:string;title:string}>,generation_review:{checked:checked.checked,removed:checked.removed,pass:checked.pass,issues:checked.issues}};}
  }
  throw new Error('Gemini did not return a usable reply. Please retry. Your existing notes are safe.');
 }

@@ -529,6 +529,7 @@ export async function groqTeacherNotes(opts: {
         model: "openai/gpt-oss-120b",
         messages: [{ role: "user", content: prompt }],
         response_format: { type: "json_object" },
+        max_completion_tokens: 65_536,
       }),
     });
     if (!res.ok) {
