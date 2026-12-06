@@ -24,6 +24,11 @@ describe('shared formula presentation: no source mutation',()=>{
   const result=formulaPresentation('Keep $x_{1}=2$ unchanged. Then E = mc^2.');
   expect(result).toContain('$x_{1}=2$');expect(splitMath(result).filter(s=>s.type!=='text')).toHaveLength(2);
  });
+ it('renders standard inline and display TeX delimiters in Teacher Notes',()=>{
+  const source=String.raw`Momentum is \(p=mv\); kinetic energy is \[\frac{1}{2}mv^2\].`;
+  const html=renderToStaticMarkup(<MathText text={source}/>);
+  expect(html).toContain('katex-display');expect(html).toContain('katex');expect(html).not.toContain('katex-error');
+ });
  it('never interprets arbitrary four-digit numbers as exponents',()=>{
   expect(formulaPresentation('In 1032 a source records 1022 people.')).toBe('In 1032 a source records 1022 people.');
  });

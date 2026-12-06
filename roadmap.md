@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Audit and improve existing LaTeX/KaTeX rendering and notation in Teacher Notes and PYQs without changing models or generation flow.
+
 - [ ] Complete the requested security fixes while preserving public textbook access and lesson generation; leave shared database-backed AI request limits out per the user's choice.
 
 - [x] Add Google account selection and private basic profiles; verify profile save/readback, unchanged restricted access, and sign-out.

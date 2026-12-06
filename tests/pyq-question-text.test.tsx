@@ -19,6 +19,18 @@ it('renders question notation with KaTeX and hides garbled debris',async()=>{
  }finally{await act(async()=>root.unmount());host.remove();}
 });
 
+it('renders standard inline and display TeX delimiters in PYQs',async()=>{
+ const text=String.raw`Find \(x^2+y^2=25\) and use \[E=mc^2\].`;
+ const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+ try{
+  await act(async()=>root.render(<PyqQuestionText text={text} subject="Mathematics"/>));
+  expect(host.querySelectorAll('.katex').length).toBe(2);
+  expect(host.querySelector('.katex-display')).not.toBeNull();
+  const question=host.querySelector('div.rounded-xl')?.textContent??'';
+  expect(question).not.toContain('\\(');expect(question).not.toContain('\\[');
+ }finally{await act(async()=>root.unmount());host.remove();}
+});
+
 it('keeps Computer Science code lines verbatim without KaTeX',async()=>{
  const code='Write the output:\nif x:\n    print("{ }")';
  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);

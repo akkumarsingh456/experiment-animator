@@ -1,6 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { normalizeLatex, normalizeLine, autoLatex, isValidLatex, sanitizeLatex } from "@/lib/latex-notation";
+import { normalizeLatex, normalizeLine, autoLatex, isValidLatex, sanitizeLatex, splitMath } from "@/lib/latex-notation";
 describe("latex", () => {
+  it("recognizes standard inline and display TeX delimiters", () => {
+    expect(splitMath(String.raw`Inline \(x^2\), display \[E=mc^2\].`)).toEqual([
+      { type: "text", value: "Inline " },
+      { type: "inline", value: "x^2" },
+      { type: "text", value: ", display " },
+      { type: "block", value: "E=mc^2" },
+      { type: "text", value: "." },
+    ]);
+  });
   it("fractions", () => { expect(normalizeLatex("1/2 m v^2")).toContain("\\frac{1}{2}"); });
   it("chem", () => { expect(normalizeLatex("H2SO4")).toBe("H_{2}SO_{4}"); });
   it("unicode", () => { const r = normalizeLatex("ε₀ = 8.85 × 10⁻¹²"); expect(isValidLatex(r)).toBe(true); expect(r).toContain("\\varepsilon"); });

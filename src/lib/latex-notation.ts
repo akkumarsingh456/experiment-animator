@@ -16,12 +16,15 @@ export type MathSegment = { type: "text" | "inline" | "block"; value: string };
 export function splitMath(raw: string): MathSegment[] {
   const s = String(raw || "");
   const out: MathSegment[] = [];
-  const re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+  const re = /\\\[([\s\S]+?)\\\]|\\\(([^\n]+?)\\\)|\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(s))) {
     if (m.index > last) out.push({ type: "text", value: s.slice(last, m.index) });
-    out.push(m[1] != null ? { type: "block", value: m[1] } : { type: "inline", value: m[2] ?? "" });
+    if (m[1] != null) out.push({ type: "block", value: m[1] });
+    else if (m[2] != null) out.push({ type: "inline", value: m[2] });
+    else if (m[3] != null) out.push({ type: "block", value: m[3] });
+    else out.push({ type: "inline", value: m[4] ?? "" });
     last = m.index + m[0].length;
   }
   if (last < s.length) out.push({ type: "text", value: s.slice(last) });
